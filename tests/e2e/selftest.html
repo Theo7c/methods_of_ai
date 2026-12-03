@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SEMT20003 Study Hub — E2E Self-Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #0f172a; color: #e2e8f0; }
+    iframe { width: 100%; height: 700px; border: 1px solid #334155; background: #0f172a; }
+    #selftest-report { background: #1e293b; padding: 12px; border-radius: 8px; white-space: pre-wrap; font-size: 12px; max-height: 400px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>SEMT20003 Study Hub — E2E Self-Test</h1>
+  <div id="selftest-status">Running...</div>
+  <pre id="selftest-report" data-status="running">{}</pre>
+  <iframe id="app-frame"></iframe>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var params = new URLSearchParams(location.search);
+      var targetUrl = params.get('target') || (location.pathname.indexOf('/tests/e2e/') !== -1 ? '/study_hub/' : './index.html');
+      var frame = document.getElementById('app-frame');
+      var reportEl = document.getElementById('selftest-report');
+      var statusEl = document.getElementById('selftest-status');
+
+      var errors = {
+        windowErrors: [],
+        consoleErrors: [],
+        unhandledRejections: []
+      };
+
+      function sleep(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+      }
+
+      function waitFor(fn, timeoutMs, intervalMs) {
+        var deadline = Date.now() + (timeoutMs || 15000);
+        var step = intervalMs || 50;
+        return new Promise(function (resolve, reject) {
+          function tick() {
+            try {
+              var res = fn();
+              if (res) return resolve(res);
+            } catch (e) {
+              // ignore transient DOM errors while waiting
+            }
+            if (Date.now() > deadline) {
+              return reject(new Error('Timeout waiting for condition'));
+            }
+            setTimeout(tick, step);
+          }
+          tick();
+        });
+      }
+
+      function attachErrorListeners(win, label) {
+        if (!win || win.__selftestAttached) return;
+        win.__selftestAttached = true;
+        win.addEventListener('error', function (e) {
+          errors.windowErrors.push(label + ': ' + (e.message || String(e)));
+        });
+        win.addEventListener('unhandledrejection', function (e) {
+          errors.unhandledRejections.push(label + ': ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+        });
+        var origErr = win.console && win.console.error;
+        if (origErr) {
+          win.console.error = function () {
+            var args = Array.prototype.slice.call(arguments).map(function (a) {
+              return (a && a.message) ? a.message : String(a);
+            });
+            errors.consoleErrors.push(label + ': ' + args.join(' '));
+            return origErr.apply(win.console, arguments);
+          };
+        }
+      }
+
+      attachErrorListeners(window, 'parent');
+
+      function writeReport(report) {
+        var passed = (
+          errors.windowErrors.length === 0 &&
+          errors.consoleErrors.length === 0 &&
+          errors.unhandledRejections.length === 0 &&
+          report.failures.length === 0
+        );
+        report.status = passed ? 'pass' : 'fail';
+        report.errors = errors;
+        reportEl.setAttribute('data-status', report.status);
+        reportEl.textContent = JSON.stringify(report, null, 2);
+        statusEl.textContent = passed ? 'PASS' : 'FAIL (' + report.failures.length + ' failures)';
+        document.title = 'SELFTEST_' + report.status.toUpperCase();
+      }
+
+      async function run() {
+        var report = {
+          targetUrl: targetUrl,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          mcqInvariants: null,
+          examCountdown: null,
+          daysVisited: [],
+          visualizersTested: [],
+          quizTypesSubmitted: { single: false, multi: false, input: false, mcq: false },
+          codeCellsRun: [],
+          markdownNotesOpened: [],
+          viewsTested: {},
+          overflowChecks: [],
+          failures: []
+        };
+
+        try {
+          frame.src = targetUrl;
+          await new Promise(function (resolve, reject) {
+            frame.addEventListener('load', resolve, { once: true });
+            frame.addEventListener('error', function () { reject(new Error('iframe load error')); }, { once: true });
+          });
+
+          var win = frame.contentWindow;
+          var doc = frame.contentDocument;
+          attachErrorListeners(win, 'iframe');
+
+          // Clear localStorage so every run starts deterministically
+          try { win.localStorage.clear(); } catch (_e) {}
+
+          // Wait for app boot
+          await waitFor(function () {
+            return doc.querySelectorAll('#day-nav-list .nav-item').length === 10 &&
+                   Array.isArray(win.DAYS_1_TO_5) && Array.isArray(win.DAYS_6_TO_10);
+          }, 20000);
+
+          function checkOverflow(label) {
+            var sw = doc.documentElement.scrollWidth;
+            var iw = win.innerWidth;
+            var ok = sw <= iw + 2;
+            report.overflowChecks.push({ label: label, scrollWidth: sw, innerWidth: iw, ok: ok });
+            if (!ok) {
+              report.failures.push('Horizontal overflow at ' + label + ': scrollWidth=' + sw + ' > innerWidth=' + iw);
+            }
+          }
+
+          // 1. MCQ Invariants
+          var allDays = [].concat(win.DAYS_1_TO_5 || [], win.DAYS_6_TO_10 || []);
+          var mcqCount = 0;
+          var mcqBad = [];
+          allDays.forEach(function (d) {
+            var mcqs = (d.practice && d.practice.mcqs) || d.mcqs || [];
+            mcqs.forEach(function (m) {
+              mcqCount++;
+              var optsOk = Array.isArray(m.options) && m.options.length === 4;
+              var corrOk = Array.isArray(m.correct) && m.correct.length >= 1 && m.correct.length <= 3;
+              if (!optsOk || !corrOk) {
+                mcqBad.push(m.id || ('day' + d.day));
+              }
+            });
+          });
+          report.mcqInvariants = { total: mcqCount, invalid: mcqBad };
+          if (mcqBad.length > 0 || mcqCount === 0) {
+            report.failures.push('MCQ invariant failure: ' + JSON.stringify(report.mcqInvariants));
+          }
+
+          // 2. Exam countdown on Overview
+          checkOverflow('overview');
+          var dateInput = doc.getElementById('ov-exam-date-input');
+          if (dateInput) {
+            var future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+            dateInput.value = future;
+            dateInput.dispatchEvent(new win.Event('change', { bubbles: true }));
+            await sleep(80);
+            var pillText = (doc.getElementById('topbar-exam-text') || {}).textContent || '';
+            report.examCountdown = { setDate: future, pillText: pillText };
+            if (!pillText || pillText === 'Set Exam Date') {
+              report.failures.push('Exam countdown pill did not update: ' + pillText);
+            }
+          } else {
+            report.failures.push('Missing #ov-exam-date-input on overview');
+          }
+
+          // 3. Visit every Day 1-10 x every tab
+          var mdNotesToOpen = [];
+          for (var dayNum = 1; dayNum <= 10; dayNum++) {
+            var navBtn = doc.querySelectorAll('#day-nav-list .day-nav-item')[dayNum - 1];
+            if (!navBtn) {
+              report.failures.push('Missing nav button for Day ' + dayNum);
+              continue;
+            }
+            navBtn.click();
+            await sleep(80);
+
+            var tabBtns = Array.prototype.slice.call(doc.querySelectorAll('.day-tabs button, .day-tab-btn'));
+            var visitedTabs = [];
+            var dayCodeRan = false;
+
+            for (var t = 0; t < tabBtns.length; t++) {
+              var tabName = tabBtns[t].dataset.tab || tabBtns[t].textContent.trim();
+              var isNotesTab = (tabName === 'notes' || tabName.indexOf('Notes') !== -1);
+              var isLabTab = (tabName === 'lab' || tabName.indexOf('Lab') !== -1);
+              var isPracticeTab = (tabName === 'practice' || tabName.indexOf('Practice') !== -1);
+              tabBtns[t].click();
+              await sleep(60);
+              visitedTabs.push(tabName);
+              checkOverflow('day-' + dayNum + '-' + tabName);
+
+              // Collect markdown note buttons on notes tab
+              if (isNotesTab) {
+                var chips = doc.querySelectorAll('.resource-chip');
+                chips.forEach(function (ch) {
+                  var txt = (ch.textContent || '').trim();
+                  if (ch.tagName === 'BUTTON' && txt.indexOf('📖') !== -1) {
+                    mdNotesToOpen.push({ day: dayNum, label: txt });
+                  }
+                });
+
+                // Submit inline quizzes (single, multi, input) if not yet tested
+                var inlineQuizzes = doc.querySelectorAll('.inline-quiz');
+                inlineQuizzes.forEach(function (iq) {
+                  var radios = iq.querySelectorAll('input[type="radio"]');
+                  var checks = iq.querySelectorAll('input[type="checkbox"]');
+                  var textInp = iq.querySelector('input.quiz-text-input');
+                  var checkBtn = iq.querySelector('.quiz-actions .btn-primary');
+                  if (!checkBtn) return;
+
+                  if (radios.length > 0 && !report.quizTypesSubmitted.single) {
+                    radios[0].checked = true;
+                    radios[0].dispatchEvent(new win.Event('change', { bubbles: true }));
+                    checkBtn.click();
+                    var fb1 = iq.querySelector('.quiz-feedback');
+                    if (fb1 && !fb1.classList.contains('hidden')) {
+                      report.quizTypesSubmitted.single = true;
+                    }
+                  } else if (checks.length > 0 && !report.quizTypesSubmitted.multi) {
+                    checks[0].checked = true;
+                    checks[0].dispatchEvent(new win.Event('change', { bubbles: true }));
+                    checkBtn.click();
+                    var fb2 = iq.querySelector('.quiz-feedback');
+                    if (fb2 && !fb2.classList.contains('hidden')) {
+                      report.quizTypesSubmitted.multi = true;
+                    }
+                  } else if (textInp && !report.quizTypesSubmitted.input) {
+                    textInp.value = '1';
+                    checkBtn.click();
+                    var fb3 = iq.querySelector('.quiz-feedback');
+                    if (fb3 && !fb3.classList.contains('hidden')) {
+                      report.quizTypesSubmitted.input = true;
+                    }
+                  }
+                });
+              }
+
+              // Run >= 1 code cell & interact with visualizer on lab tab
+              if (isLabTab) {
+                if (!dayCodeRan) {
+                  var runBtn = doc.querySelector('.code-cell .run-cell-btn');
+                  if (runBtn) {
+                    var cell = runBtn.closest('.code-cell');
+                    runBtn.click();
+                    try {
+                      await new Promise(function (resolve, reject) {
+                        function isDone() {
+                          var out = cell.querySelector('.code-output');
+                          if (!out || out.classList.contains('hidden')) return false;
+                          var txt = out.textContent || '';
+                          return (txt.indexOf('✓ Executed') !== -1 || txt.indexOf('✕ Error') !== -1);
+                        }
+                        if (isDone()) return resolve();
+                        var obs = new win.MutationObserver(function () {
+                          if (isDone()) { obs.disconnect(); resolve(); }
+                        });
+                        obs.observe(cell, { childList: true, subtree: true, characterData: true });
+                      });
+                      var outTxt = (cell.querySelector('.code-output') || {}).textContent || '';
+                      var cellOk = outTxt.indexOf('✓ Executed') !== -1 && outTxt.indexOf('Traceback') === -1;
+                      report.codeCellsRun.push({ day: dayNum, ok: cellOk, preview: outTxt.slice(0, 120).trim() });
+                      if (!cellOk) {
+                        report.failures.push('Code cell failed on Day ' + dayNum + ': ' + outTxt.slice(0, 180));
+                      }
+                      dayCodeRan = true;
+                    } catch (err) {
+                      report.codeCellsRun.push({ day: dayNum, ok: false, preview: 'TIMEOUT' });
+                      report.failures.push('Code cell timeout on Day ' + dayNum);
+                    }
+                  }
+                }
+
+                var allLabCards = Array.prototype.slice.call(doc.querySelectorAll('#main-content .card'));
+                var vizContainer = allLabCards.find(function (c) { return !c.querySelector('.code-cell'); });
+                if (vizContainer) {
+                  var vTabs = vizContainer.querySelectorAll('.viz-tab, .tab-btn, [role="tab"]');
+                  vTabs.forEach(function (vt) { vt.click(); });
+                  var vSelects = vizContainer.querySelectorAll('select');
+                  vSelects.forEach(function (sel) {
+                    for (var o = 0; o < sel.options.length; o++) {
+                      sel.selectedIndex = o;
+                      sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+                    }
+                  });
+                  var vRanges = vizContainer.querySelectorAll('input[type="range"]');
+                  vRanges.forEach(function (rng) {
+                    rng.dispatchEvent(new win.Event('input', { bubbles: true }));
+                  });
+                  var vBtns = vizContainer.querySelectorAll('button');
+                  var clickedBtns = 0;
+                  vBtns.forEach(function (b) {
+                    if (clickedBtns < 12) {
+                      b.click();
+                      clickedBtns++;
+                    }
+                  });
+                  report.visualizersTested.push({ day: dayNum, tabs: vTabs.length, selects: vSelects.length, buttonsClicked: clickedBtns });
+                  checkOverflow('day-' + dayNum + '-lab-interacted');
+                }
+              }
+
+              // Submit an MCQ on practice tab
+              if (isPracticeTab && !report.quizTypesSubmitted.mcq) {
+                var mcqCards = doc.querySelectorAll('.card');
+                for (var mc = 0; mc < mcqCards.length; mc++) {
+                  var mcCheck = mcqCards[mc].querySelector('input[type="checkbox"]');
+                  var mcBtn = mcqCards[mc].querySelector('.quiz-actions .btn-primary');
+                  if (mcCheck && mcBtn) {
+                    mcCheck.checked = true;
+                    mcCheck.dispatchEvent(new win.Event('change', { bubbles: true }));
+                    mcBtn.click();
+                    var mcFb = mcqCards[mc].querySelector('.quiz-feedback');
+                    if (mcFb && !mcFb.classList.contains('hidden')) {
+                      report.quizTypesSubmitted.mcq = true;
+                    }
+                    break;
+                  }
+                }
+              }
+            }
+
+            if (!dayCodeRan) {
+              report.failures.push('No code cell run on Day ' + dayNum);
+            }
+            report.daysVisited.push({ day: dayNum, tabs: visitedTabs });
+          }
+
+          // Verify all 4 quiz types were submitted and >=9 visualizers tested
+          if (report.visualizersTested.length < 9) {
+            report.failures.push('Expected >=9 visualizers tested, got ' + report.visualizersTested.length);
+          }
+          ['single', 'multi', 'input', 'mcq'].forEach(function (qt) {
+            if (!report.quizTypesSubmitted[qt]) {
+              report.failures.push('Quiz type not submitted: ' + qt);
+            }
+          });
+
+          // 4. Open every Markdown note (Days 1-8 + 00_10_Day_Study_Plan.md + A4_Handwritten_Cheat_Sheet_Guide.md)
+          for (var m = 0; m < mdNotesToOpen.length; m++) {
+            var item = mdNotesToOpen[m];
+            var dBtn = doc.querySelectorAll('#day-nav-list .day-nav-item')[item.day - 1];
+            if (dBtn) {
+              dBtn.click();
+              await sleep(60);
+              var chipBtns = Array.prototype.slice.call(doc.querySelectorAll('button.resource-chip'));
+              var targetChip = chipBtns.find(function (b) { return (b.textContent || '').trim() === item.label; });
+              if (targetChip) {
+                targetChip.click();
+                try {
+                  await waitFor(function () {
+                    var mr = doc.querySelector('.md-reader');
+                    return mr && (mr.textContent || '').trim().length > 50;
+                  }, 10000);
+                  report.markdownNotesOpened.push({ day: item.day, label: item.label, ok: true });
+                } catch (_e) {
+                  report.markdownNotesOpened.push({ day: item.day, label: item.label, ok: false });
+                  report.failures.push('Markdown note failed to load: Day ' + item.day + ' ' + item.label);
+                }
+              }
+            }
+          }
+          // Also check 00_10_Day_Study_Plan.md and A4_Handwritten_Cheat_Sheet_Guide.md on local server
+          if (targetUrl.indexOf('/study_hub/') !== -1) {
+            var extraNotes = ['../study_notes/00_10_Day_Study_Plan.md', '../study_notes/A4_Handwritten_Cheat_Sheet_Guide.md'];
+            for (var en = 0; en < extraNotes.length; en++) {
+              try {
+                var mdResp = await win.fetch(extraNotes[en]);
+                if (!mdResp.ok) throw new Error('HTTP ' + mdResp.status);
+                var mdText = await mdResp.text();
+                if (!mdText || mdText.length < 50) throw new Error('Empty markdown');
+                report.markdownNotesOpened.push({ day: en === 0 ? 0 : 10, label: extraNotes[en], ok: true });
+              } catch (err) {
+                report.markdownNotesOpened.push({ day: en === 0 ? 0 : 10, label: extraNotes[en], ok: false });
+                report.failures.push('Markdown note failed to fetch: ' + extraNotes[en] + ' (' + err.message + ')');
+              }
+            }
+          }
+          if (report.markdownNotesOpened.length < 8) {
+            report.failures.push('Expected >=8 markdown notes opened, got ' + report.markdownNotesOpened.length);
+          }
+
+          // 5. Open Review My Mistakes, Mock generator, Flashcards, TL;DR, Progress + Share/QR, Cheat Sheet
+          var reviewBtn = doc.querySelector('[data-view="review"]');
+          if (reviewBtn) {
+            reviewBtn.click();
+            await sleep(100);
+            checkOverflow('review');
+            report.viewsTested.review = doc.getElementById('main-content').textContent.length > 50;
+          }
+
+          var mockBtn = doc.querySelector('[data-view="mock"]');
+          if (mockBtn) {
+            mockBtn.click();
+            await sleep(100);
+            var startMock = doc.querySelector('#main-content .btn-primary');
+            if (startMock) {
+              startMock.click();
+              await sleep(100);
+              var firstOpt = doc.querySelector('#main-content input[type="checkbox"]');
+              if (firstOpt) {
+                firstOpt.checked = true;
+                firstOpt.dispatchEvent(new win.Event('change', { bubbles: true }));
+              }
+              var submitMock = Array.prototype.slice.call(doc.querySelectorAll('#main-content button')).find(function (b) {
+                return /submit/i.test(b.textContent || '');
+              });
+              if (submitMock) submitMock.click();
+              await sleep(100);
+            }
+            checkOverflow('mock');
+            report.viewsTested.mock = doc.getElementById('main-content').textContent.length > 50;
+          }
+
+          var fcBtn = doc.querySelector('[data-view="flashcards"]');
+          if (fcBtn) {
+            fcBtn.click();
+            await sleep(100);
+            var flipBtn = Array.prototype.slice.call(doc.querySelectorAll('#main-content button')).find(function (b) {
+              return /flip/i.test(b.textContent || '');
+            });
+            if (flipBtn) flipBtn.click();
+            await sleep(60);
+            checkOverflow('flashcards');
+            report.viewsTested.flashcards = doc.getElementById('main-content').textContent.length > 50;
+          }
+
+          var tldrBtn = doc.querySelector('[data-view="tldr"]');
+          if (tldrBtn) {
+            tldrBtn.click();
+            await sleep(100);
+            checkOverflow('tldr');
+            report.viewsTested.tldr = doc.getElementById('main-content').textContent.length > 50;
+          }
+
+          var progBtn = doc.querySelector('[data-view="progress"]');
+          if (progBtn) {
+            progBtn.click();
+            await sleep(100);
+            checkOverflow('progress');
+            var syncBtn = Array.prototype.slice.call(doc.querySelectorAll('#main-content button')).find(function (b) {
+              return /share|transfer|qr/i.test(b.textContent || '');
+            });
+            if (syncBtn) {
+              syncBtn.click();
+              await sleep(250);
+              var modalOpen = !doc.getElementById('modal-backdrop').classList.contains('hidden');
+              var hasQr = Boolean(doc.getElementById('sync-qr-box'));
+              report.viewsTested.shareQr = modalOpen && hasQr;
+              if (!report.viewsTested.shareQr) {
+                report.failures.push('Share/QR modal did not open properly');
+              }
+              var closeBtn = doc.querySelector('#modal-close-btn, #modal-actions button');
+              if (closeBtn) closeBtn.click();
+            } else {
+              report.failures.push('Share/QR button not found in Progress view');
+            }
+          }
+
+          var csBtn = doc.querySelector('[data-view="cheatsheet"]');
+          if (csBtn) {
+            csBtn.click();
+            await sleep(100);
+            checkOverflow('cheatsheet');
+            report.viewsTested.cheatsheet = doc.getElementById('main-content').textContent.length > 50;
+          }
+        } catch (err) {
+          report.failures.push('Uncaught runner error: ' + (err && err.stack ? err.stack : String(err)));
+        }
+
+        writeReport(report);
+      }
+
+      run();
+    })();
+  </script>
+</body>
+</html>

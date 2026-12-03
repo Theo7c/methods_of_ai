@@ -1,0 +1,7 @@
+course_materials/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db

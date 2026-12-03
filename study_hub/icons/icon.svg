@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="22" fill="none" stroke="url(#acc)" stroke-width="4" opacity="0.6"/>
+  <circle cx="38" cy="40" r="9" fill="#38bdf8"/>
+  <circle cx="38" cy="88" r="9" fill="#38bdf8"/>
+  <circle cx="90" cy="64" r="11" fill="#a78bfa"/>
+  <path d="M46 44 L80 60 M46 84 L80 68" stroke="url(#acc)" stroke-width="5" stroke-linecap="round"/>
+  <text x="64" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="800" fill="#f8fafc">AI HUB</text>
+</svg>
