@@ -1998,3 +1998,193 @@ canvas.viz-canvas {
 .nb-scope-body {
   margin-top: 12px;
 }
+
+/* ==========================================================================
+   Merged Study Notes, Inline Section Videos & Embedded Lab Notebooks
+   ========================================================================== */
+.inline-video-details {
+  margin: 12px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  padding: 10px 14px;
+}
+.inline-video-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-heading);
+  user-select: none;
+}
+.inline-video-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+.inline-video-grid.two-col {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+.inline-video-grid:not(.two-col) .inline-video-card {
+  max-width: 600px;
+}
+.inline-video-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  padding: 12px;
+}
+.inline-video-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.inline-video-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+.notes-intro-card {
+  margin-bottom: 16px;
+  border-left: 3px solid var(--accent);
+}
+.section-deep-dive {
+  margin: 14px 0;
+}
+.section-deep-details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+.section-deep-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  user-select: none;
+}
+.section-deep-details > .section-body {
+  margin-top: 12px;
+}
+.md-selfcheck-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.md-selfcheck-item input[type="checkbox"] {
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.lab-section-heading {
+  margin: 22px 0 12px;
+  font-size: 1.15rem;
+  color: var(--text-heading);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lab-nb-drawer {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.lab-nb-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-heading);
+  user-select: none;
+}
+.lab-nb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Right-Hand Collapsible Recommended Approach Sidebar
+   ========================================================================== */
+.plan-toggle-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-heading);
+}
+.plan-sidebar {
+  width: 340px;
+  flex-shrink: 0;
+  background: var(--bg-elevated);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--topbar-h));
+  position: sticky;
+  top: var(--topbar-h);
+  overflow: hidden;
+  z-index: 35;
+}
+.plan-sidebar.hidden {
+  display: none !important;
+}
+.plan-sidebar-header {
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  background: var(--bg-elevated);
+}
+.plan-sidebar-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plan-sidebar-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.plan-sidebar-body {
+  padding: 12px 14px 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+.plan-sidebar .day-plan-strategy {
+  font-size: 0.84rem;
+  margin-bottom: 10px;
+}
+.plan-sidebar .day-plan-step {
+  flex-wrap: wrap;
+  padding: 9px 10px;
+  gap: 8px;
+}
+.plan-sidebar .day-plan-jump-btn {
+  width: 100%;
+  margin-top: 4px;
+  text-align: center;
+}
+#plan-backdrop {
+  z-index: 44;
+}
+@media (max-width: 1100px) {
+  .plan-sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    width: min(360px, 92vw);
+    max-height: calc(100vh - var(--topbar-h));
+    z-index: 45;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.35);
+  }
+}

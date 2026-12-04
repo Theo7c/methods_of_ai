@@ -14,6 +14,9 @@
 
   var A4_DATA = global.A4_CHEAT_SHEET || { side1: [], side2: [] };
 
+  var savedPlanOpen = null;
+  try { savedPlanOpen = global.localStorage && global.localStorage.getItem('semt20003_plan_sidebar_open'); } catch (e) {}
+
   var appState = {
     view: 'overview', // 'overview' | 'day' | 'progress' | 'cheatsheet' | 'search' | 'markdown' | 'notebook' | 'review' | 'mock' | 'flashcards' | 'tldr'
     currentDay: 1,
@@ -22,7 +25,8 @@
     searchQuery: '',
     historyFilterDay: 'all',
     historyFilterKind: 'all',
-    markdownDoc: null // { path, label, returnDay }
+    markdownDoc: null, // { path, label, returnDay }
+    planSidebarOpen: savedPlanOpen === '1' ? true : (savedPlanOpen === '0' ? false : (global.innerWidth >= 1180))
   };
 
   function el(id) {
@@ -362,6 +366,15 @@
       setTimeout(function () {
         var target = document.getElementById(targetId);
         if (target) {
+          var parentDetails = target.closest ? target.closest('details') : null;
+          if (parentDetails && !parentDetails.open) parentDetails.open = true;
+          if (target.tagName === 'DETAILS' && !target.open) target.open = true;
+          var resizeScope = (target.tagName === 'DETAILS' ? target : parentDetails) || target;
+          if (resizeScope && resizeScope.querySelectorAll) {
+            resizeScope.querySelectorAll('.code-editor').forEach(function (ta) {
+              if (!ta.closest('.hidden')) ta.dispatchEvent(new Event('input'));
+            });
+          }
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           target.classList.remove('jump-flash');
           void target.offsetWidth;
@@ -512,6 +525,128 @@
   }
 
   /* ========================================================================
+     Study Notes Merger & Inline Video Helpers
+     ======================================================================== */
+  var studyNoteCache = {};
+
+  function parseStudyNoteMarkdown(mdText) {
+    var lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+    var byNum = {};
+    var inFence = false;
+    var curNum = null;
+    var curTitle = '';
+    var curLines = [];
+
+    function flushSection() {
+      if (curNum === null) return;
+      var body = curLines.join('\n').replace(/(\n\s*---\s*)+$/g, '').trim();
+      byNum[curNum] = { title: curTitle, body: body };
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (/^\s*```/.test(line)) {
+        inFence = !inFence;
+      }
+      if (!inFence) {
+        var m = /^##\s+(\d+)\.\s+(.*)$/.exec(line);
+        if (m) {
+          flushSection();
+          curNum = Number(m[1]);
+          curTitle = m[2].trim();
+          curLines = [];
+          continue;
+        }
+      }
+      if (curNum !== null) {
+        curLines.push(line);
+      }
+    }
+    flushSection();
+    return { byNum: byNum };
+  }
+
+  function loadStudyNoteSections(notePath) {
+    if (!notePath) return Promise.resolve({ byNum: {} });
+    if (studyNoteCache[notePath]) return studyNoteCache[notePath];
+    studyNoteCache[notePath] = fetch(notePath)
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return resp.text();
+      })
+      .then(parseStudyNoteMarkdown)
+      .catch(function () {
+        return { byNum: {} };
+      });
+    return studyNoteCache[notePath];
+  }
+
+  function upgradeSelfCheckCheckboxes(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('li').forEach(function (li) {
+      var html = li.innerHTML;
+      if (/^\s*\[\s\]\s*/.test(html)) {
+        li.style.listStyle = 'none';
+        li.innerHTML = '<label class="md-selfcheck-item"><input type="checkbox" /> <span>' +
+          html.replace(/^\s*\[\s\]\s*/, '') + '</span></label>';
+      }
+    });
+  }
+
+  function parseMarkdownCodeExamples(mdBody) {
+    var out = [];
+    var re = /^###\s+([^\n]+)\n[\s\S]*?```(?:python)?\r?\n([\s\S]*?)```/gm;
+    var m;
+    while ((m = re.exec(String(mdBody || ''))) !== null) {
+      var title = m[1].replace(/^Example\s+[A-Z0-9]+:\s*/i, '').trim();
+      var code = m[2].replace(/\r?\n$/, '');
+      out.push({ title: title, code: code });
+    }
+    return out;
+  }
+
+  function buildInlineVideoBox(dayObj, videoIndices) {
+    if (!Array.isArray(videoIndices) || !videoIndices.length) return null;
+    var videos = dayObj.videos || [];
+    var entries = videoIndices
+      .map(function (idx) { return { idx: idx, v: videos[idx] }; })
+      .filter(function (entry) { return Boolean(entry.v); });
+    if (!entries.length) return null;
+
+    var details = document.createElement('details');
+    details.className = 'inline-video-details';
+    details.open = true;
+    var summaryLabel = entries.length === 1
+      ? ('🎬 Video Walkthrough: ' + escapeHtml(entries[0].v.title) + (entries[0].v.duration ? ' (' + escapeHtml(entries[0].v.duration) + ')' : ''))
+      : ('🎬 Video Walkthroughs (' + entries.length + ' videos)');
+    var gridCls = entries.length > 1 ? 'inline-video-grid two-col' : 'inline-video-grid';
+    details.innerHTML =
+      '<summary>' + summaryLabel + '</summary>' +
+      '<div class="' + gridCls + '">' +
+      entries.map(function (entry) {
+        var v = entry.v;
+        var ytUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.youtubeId || '');
+        var embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(v.youtubeId || '');
+        return (
+          '<div class="inline-video-card" id="inline-video-' + entry.idx + '">' +
+          '  <div class="inline-video-head">' +
+          '    <strong>' + escapeHtml(v.title) + '</strong>' +
+          (v.duration ? '<span class="badge">' + escapeHtml(v.duration) + '</span>' : '') +
+          '  </div>' +
+          '  <div class="inline-video-meta">Channel: <strong>' + escapeHtml(v.channel || '') + '</strong></div>' +
+          '  <div class="video-frame-wrap"><iframe src="' + embedUrl + '" title="' + escapeHtml(v.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
+          (v.whatToFocusOn ? '<div class="callout" style="margin:8px 0;"><strong>What to focus on:</strong> ' + escapeHtml(v.whatToFocusOn) + '</div>' : '') +
+          '  <div style="display:flex;justify-content:flex-end;margin-top:6px;">' +
+          '    <a class="btn btn-sm" href="' + ytUrl + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
+          '  </div>' +
+          '</div>'
+        );
+      }).join('') +
+      '</div>';
+    return details;
+  }
+
+  /* ========================================================================
      View 2: Day Detail View
      ======================================================================== */
   function renderDayView(main) {
@@ -522,7 +657,10 @@
     }
 
     var done = global.StudyStorage.isDayComplete(dayObj.day);
-    var hasLab = Boolean(dayObj.visualizer || (dayObj.codeExamples && dayObj.codeExamples.length));
+    var nbResources = (dayObj.resources || []).filter(function (r) {
+      return r.type === 'ipynb' || /\.ipynb$/i.test(r.path || '');
+    });
+    var hasLab = Boolean(dayObj.visualizer || (dayObj.codeExamples && dayObj.codeExamples.length) || nbResources.length);
 
     main.innerHTML =
       '<div class="page-header">' +
@@ -554,7 +692,12 @@
     var goalsHtml = (dayObj.learningGoals || []).map(function (g) {
       return '<li>' + mdInline(g) + '</li>';
     }).join('');
-    var resHtml = (dayObj.resources || []).map(function (r, rIdx) {
+    var refResources = (dayObj.resources || []).filter(function (r) {
+      var isMd = r.type === 'md' || /\.md$/i.test(r.path || '');
+      var isNb = r.type === 'ipynb' || /\.ipynb$/i.test(r.path || '');
+      return !isMd && !isNb;
+    });
+    var resHtml = refResources.map(function (r) {
       var resolvedCourseMat = resolveCourseMaterialResource(r.path, r.label);
       if (resolvedCourseMat) {
         if (resolvedCourseMat.url) {
@@ -562,162 +705,38 @@
         }
         return '<button type="button" class="resource-chip resource-locked-chip">🔒 ' + escapeHtml(resolvedCourseMat.label) + ' (Bristol Only)</button>';
       }
-      var isMd = r.type === 'md' || /\.md$/i.test(r.path || '');
-      var isNb = r.type === 'ipynb' || /\.ipynb$/i.test(r.path || '');
-      if (isMd) {
-        return '<button type="button" class="resource-chip resource-md-btn" data-path="' + escapeHtml(r.path) + '" data-label="' + escapeHtml(r.label) + '">📖 ' + escapeHtml(r.label) + '</button>';
-      }
-      if (isNb) {
-        return '<button type="button" class="resource-chip resource-nb-btn" data-path="' + escapeHtml(r.path) + '" data-label="' + escapeHtml(r.label) + '" data-res-idx="' + rIdx + '">💻 ' + escapeHtml(r.label) + ' (Run)</button>';
-      }
       return '<a class="resource-chip" href="' + escapeHtml(r.path) + '" target="_blank" rel="noopener">📎 ' + escapeHtml(r.label) + ' ↗</a>';
     }).join('');
     var cfgStatic = global.STUDY_HUB_CONFIG || {};
-    var unlockTipHtml = (isStaticDeploy() && cfgStatic.oneDriveFolderUrl)
+    var unlockTipHtml = (isStaticDeploy() && cfgStatic.oneDriveFolderUrl && resHtml)
       ? '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;">First time opening Bristol PDFs? <a href="' + escapeHtml(cfgStatic.oneDriveFolderUrl) + '" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Unlock the shared OneDrive folder once ↗</a> (sign in with your @bristol.ac.uk account, then all individual file links open directly).</div>'
       : '';
+    var metaCardTitle = refResources.length ? 'Learning Goals &amp; Reference PDFs' : 'Learning Goals';
     metaCard.innerHTML =
-      '<div class="card-header"><h3 class="card-title">Learning Goals &amp; Course Materials</h3></div>' +
+      '<div class="card-header"><h3 class="card-title">' + metaCardTitle + '</h3></div>' +
       (goalsHtml ? '<ul class="goals-list">' + goalsHtml + '</ul>' : '') +
       (resHtml ? '<div class="resources-bar">' + resHtml + '</div>' : '') +
       unlockTipHtml;
-    metaCard.querySelectorAll('.resource-md-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        openMarkdownDoc(btn.dataset.path, btn.dataset.label, dayObj.day);
-      });
-    });
-    metaCard.querySelectorAll('.resource-nb-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var resObj = (dayObj.resources || [])[Number(btn.dataset.resIdx)] || {};
-        openNotebookDoc(btn.dataset.path, btn.dataset.label, dayObj.day, {
-          cellRange: resObj.cellRange || null,
-          setupCells: resObj.setupCells || null,
-          scopeNote: resObj.scopeNote || null
-        });
-      });
-    });
     metaCard.querySelectorAll('.resource-locked-chip').forEach(function (btn) {
       btn.addEventListener('click', showBristolMaterialModal);
     });
     main.appendChild(metaCard);
 
-    // Day-specific Recommended Study Order Guide
-    var dayPlan = global.DAY_STUDY_PLANS && global.DAY_STUDY_PLANS[dayObj.day];
-    if (dayPlan && Array.isArray(dayPlan.steps) && dayPlan.steps.length) {
-      var planCard = document.createElement('details');
-      planCard.className = 'card day-plan-card';
-      planCard.open = true;
+    // Day-specific Recommended Study Order Right Sidebar
+    renderPlanSidebar(dayObj);
 
-      var checkedCount = dayPlan.steps.filter(function (st) {
-        return global.StudyStorage.isPlanStepChecked(st.id);
-      }).length;
-
-      var phaseClass = function (p) {
-        var k = String(p || '').toLowerCase();
-        if (k.indexOf('watch') !== -1) return 'phase-watch';
-        if (k.indexOf('read') !== -1) return 'phase-read';
-        if (k.indexOf('lab') !== -1) return 'phase-lab';
-        if (k.indexOf('practice') !== -1) return 'phase-practice';
-        if (k.indexOf('warm') !== -1) return 'phase-warmup';
-        return 'phase-wrapup';
-      };
-
-      var summaryEl = document.createElement('summary');
-      summaryEl.className = 'day-plan-summary';
-      summaryEl.innerHTML =
-        '<div class="day-plan-summary-left">' +
-        '  <span class="day-plan-title">🧭 How to Approach Day ' + dayObj.day + ' (Recommended Order)</span>' +
-        '</div>' +
-        '<div class="day-plan-summary-right">' +
-        (dayPlan.totalTime ? '<span class="badge">' + escapeHtml(dayPlan.totalTime) + '</span>' : '') +
-        '  <span class="badge badge-accent day-plan-count">' + checkedCount + '/' + dayPlan.steps.length + ' done</span>' +
-        '</div>';
-      planCard.appendChild(summaryEl);
-
-      var bodyDiv = document.createElement('div');
-      bodyDiv.className = 'day-plan-body';
-      if (dayPlan.strategy) {
-        var stratP = document.createElement('p');
-        stratP.className = 'day-plan-strategy';
-        stratP.innerHTML = mdInline(dayPlan.strategy);
-        bodyDiv.appendChild(stratP);
-      }
-
-      var listOl = document.createElement('ol');
-      listOl.className = 'day-plan-list';
-
-      dayPlan.steps.forEach(function (st, sIdx) {
-        var isDone = global.StudyStorage.isPlanStepChecked(st.id);
-        var li = document.createElement('li');
-        li.className = 'day-plan-step' + (isDone ? ' done' : '');
-
-        var cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.className = 'day-plan-checkbox';
-        cb.checked = isDone;
-        cb.setAttribute('aria-label', 'Mark step ' + (sIdx + 1) + ' done');
-
-        var numSpan = document.createElement('span');
-        numSpan.className = 'day-plan-num';
-        numSpan.textContent = String(sIdx + 1);
-
-        var contentDiv = document.createElement('div');
-        contentDiv.className = 'day-plan-step-content';
-        contentDiv.innerHTML =
-          '<div class="day-plan-step-top">' +
-          '  <span class="badge ' + phaseClass(st.phase) + '">' + escapeHtml(st.phase || 'Step') + '</span>' +
-          (st.optional ? '<span class="badge badge-warning">Optional</span>' : '') +
-          (st.time ? '<span class="day-plan-time">' + escapeHtml(st.time) + '</span>' : '') +
-          '</div>' +
-          '<div class="day-plan-step-title">' + mdInline(st.title || '') + '</div>' +
-          (st.detail ? '<div class="day-plan-step-detail">' + mdInline(st.detail) + '</div>' : '');
-
-        cb.addEventListener('change', function () {
-          var nowChecked = global.StudyStorage.togglePlanStep(st.id);
-          li.classList.toggle('done', nowChecked);
-          var newCount = dayPlan.steps.filter(function (x) {
-            return global.StudyStorage.isPlanStepChecked(x.id);
-          }).length;
-          var badgeEl = summaryEl.querySelector('.day-plan-count');
-          if (badgeEl) badgeEl.textContent = newCount + '/' + dayPlan.steps.length + ' done';
-        });
-
-        li.appendChild(cb);
-        li.appendChild(numSpan);
-        li.appendChild(contentDiv);
-
-        if (st.action && st.action.label) {
-          var actBtn = document.createElement('button');
-          actBtn.type = 'button';
-          actBtn.className = 'btn btn-sm day-plan-jump-btn';
-          actBtn.textContent = st.action.label;
-          actBtn.addEventListener('click', function () {
-            if (st.action.type === 'view' && st.action.view) {
-              navigateTo(st.action.view);
-            } else if (st.action.type === 'day-tab') {
-              jumpToDayTarget(dayObj.day, st.action.tab || 'notes', st.action.targetId || null);
-            }
-          });
-          li.appendChild(actBtn);
-        }
-
-        listOl.appendChild(li);
-      });
-
-      bodyDiv.appendChild(listOl);
-      planCard.appendChild(bodyDiv);
-      main.appendChild(planCard);
+    if (appState.currentTab === 'videos') {
+      appState.currentTab = 'notes';
     }
 
-    // Tabs
+    // Tabs (4 cohesive tabs: Notes, Interactive & Code, Practice, TL;DR)
     var tabsBar = document.createElement('div');
     tabsBar.className = 'day-tabs';
     var tabs = [
-      { id: 'notes', label: '📖 Notes & Inline Checks (' + (dayObj.sections ? dayObj.sections.length : 0) + ')' },
-      { id: 'videos', label: '🎬 Videos (' + (dayObj.videos ? dayObj.videos.length : 0) + ')' }
+      { id: 'notes', label: '📖 Notes' }
     ];
-    if (hasLab) tabs.push({ id: 'lab', label: '🧪 Interactive Lab & Code' });
-    tabs.push({ id: 'practice', label: '📝 End-of-Day Practice' });
+    if (hasLab) tabs.push({ id: 'lab', label: '🧪 Interactive & Code' });
+    tabs.push({ id: 'practice', label: '📝 Practice' });
     if (global.TLDR_CARDS && global.TLDR_CARDS[dayObj.day]) {
       tabs.push({ id: 'tldr', label: '⚡ TL;DR' });
     }
@@ -737,19 +756,12 @@
     var tabBody = document.createElement('div');
     main.appendChild(tabBody);
 
+    var enrich = global.SECTION_ENRICHMENT && global.SECTION_ENRICHMENT[dayObj.day];
+
     if (appState.currentTab === 'notes') {
-      if (dayObj.visualizer) {
-        var ctaBanner = document.createElement('div');
-        ctaBanner.className = 'viz-cta-banner';
-        ctaBanner.innerHTML =
-          '<div class="viz-cta-text">🧪 <strong>This topic has an Interactive Visualizer &amp; Runnable Code Lab</strong></div>' +
-          '<button type="button" class="btn btn-primary btn-sm viz-cta-btn">Open Interactive Lab →</button>';
-        ctaBanner.querySelector('.viz-cta-btn').addEventListener('click', function () {
-          appState.currentTab = 'lab';
-          renderDayView(main);
-        });
-        tabBody.appendChild(ctaBanner);
-      }
+      var notesIntroSlot = document.createElement('div');
+      notesIntroSlot.id = 'notes-intro-slot';
+      tabBody.appendChild(notesIntroSlot);
 
       (dayObj.sections || []).forEach(function (sec, idx) {
         var secEl = document.createElement('article');
@@ -774,10 +786,18 @@
         secEl.innerHTML =
           '<h2>' + (idx + 1) + '. ' + escapeHtml(sec.title) + '</h2>' +
           (sec.intuition ? '<div class="section-intuition"><strong>Intuition:</strong> ' + mdInline(sec.intuition) + '</div>' : '') +
+          '<div class="section-video-slot"></div>' +
           diagramHtml +
           '<div class="section-body">' + mdBlock(sec.content || '') + '</div>' +
+          '<div class="section-deep-dive" data-sec-id="' + escapeHtml(sec.id || '') + '"></div>' +
           workedHtml +
           (sec.examTip ? '<div class="callout callout-warning"><strong>Exam Tip:</strong> ' + mdInline(sec.examTip) + '</div>' : '');
+
+        var vSlot = secEl.querySelector('.section-video-slot');
+        if (vSlot && enrich && enrich.sectionVideos && enrich.sectionVideos[sec.id]) {
+          var vBox = buildInlineVideoBox(dayObj, enrich.sectionVideos[sec.id]);
+          if (vBox) vSlot.appendChild(vBox);
+        }
 
         var quizzes = Array.isArray(sec.inlineQuizzes)
           ? sec.inlineQuizzes
@@ -796,27 +816,72 @@
         }
         tabBody.appendChild(secEl);
       });
-    } else if (appState.currentTab === 'videos') {
-      var vGrid = document.createElement('div');
-      vGrid.className = 'video-grid';
-      (dayObj.videos || []).forEach(function (v, vIdx) {
-        var card = document.createElement('div');
-        card.className = 'card';
-        card.id = 'video-card-' + vIdx;
-        var ytUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.youtubeId || '');
-        var embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(v.youtubeId || '');
-        card.innerHTML =
-          '<div class="card-header"><h3 class="card-title">' + escapeHtml(v.title) + '</h3>' +
-          '<span class="badge">' + escapeHtml(v.duration || '') + '</span></div>' +
-          '<div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:6px;">Channel: <strong>' + escapeHtml(v.channel || '') + '</strong></div>' +
-          '<div class="video-frame-wrap"><iframe src="' + embedUrl + '" title="' + escapeHtml(v.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>' +
-          (v.whatToFocusOn ? '<div class="callout"><strong>What to focus on:</strong> ' + escapeHtml(v.whatToFocusOn) + '</div>' : '') +
-          '<div style="display:flex;justify-content:flex-end;margin-top:8px;">' +
-          '<a class="btn btn-sm" href="' + ytUrl + '" target="_blank" rel="noopener">Open on YouTube ↗</a>' +
-          '</div>';
-        vGrid.appendChild(card);
-      });
-      tabBody.appendChild(vGrid);
+
+      var notesFooterSlot = document.createElement('div');
+      notesFooterSlot.id = 'notes-footer-slot';
+      tabBody.appendChild(notesFooterSlot);
+
+      if (enrich && enrich.notePath) {
+        loadStudyNoteSections(enrich.notePath).then(function (parsed) {
+          if (!tabBody.isConnected || !parsed || !parsed.byNum) return;
+          var byNum = parsed.byNum;
+
+          if (enrich.introH2 && byNum[enrich.introH2]) {
+            var introSec = byNum[enrich.introH2];
+            var cleanIntroTitle = introSec.title.replace(/^Zero-Prerequisite Intuition:\s*/i, '');
+            notesIntroSlot.innerHTML =
+              '<div class="card notes-intro-card">' +
+              '  <div class="card-header"><h3 class="card-title">💡 ' + escapeHtml(cleanIntroTitle) + '</h3></div>' +
+              '  <div class="section-body md-reader">' + mdBlock(introSec.body) + '</div>' +
+              '</div>';
+          }
+
+          if (enrich.sectionNotes) {
+            tabBody.querySelectorAll('.section-deep-dive').forEach(function (slot) {
+              var sid = slot.dataset.secId;
+              var nums = enrich.sectionNotes[sid];
+              if (!Array.isArray(nums) || !nums.length) return;
+              nums.forEach(function (n) {
+                var chunk = byNum[n];
+                if (!chunk || !chunk.body) return;
+                var det = document.createElement('details');
+                det.className = 'section-deep-details';
+                det.innerHTML =
+                  '<summary>📖 Extended Notes &amp; Derivations</summary>' +
+                  '<div class="section-body md-reader">' + mdBlock(chunk.body) + '</div>';
+                slot.appendChild(det);
+              });
+            });
+          }
+
+          var footerCards = [];
+          if (enrich.workedH2 && byNum[enrich.workedH2]) {
+            var wk = byNum[enrich.workedH2];
+            footerCards.push(
+              '<details class="card section-deep-details" style="margin-top:16px;">' +
+              '  <summary>📐 Extra Worked Numerical Examples</summary>' +
+              '  <div class="section-body md-reader">' + mdBlock(wk.body) + '</div>' +
+              '</details>'
+            );
+          }
+          if (enrich.trapsH2 && byNum[enrich.trapsH2]) {
+            var tr = byNum[enrich.trapsH2];
+            footerCards.push(
+              '<div class="card" style="margin-top:14px;">' +
+              '  <div class="card-header"><h3 class="card-title">⚠️ Exam Traps &amp; Self-Check</h3></div>' +
+              '  <div class="section-body md-reader" id="notes-traps-body">' + mdBlock(tr.body) + '</div>' +
+              '</div>'
+            );
+          }
+          if (footerCards.length) {
+            notesFooterSlot.innerHTML = footerCards.join('');
+            upgradeSelfCheckCheckboxes(notesFooterSlot);
+          }
+
+          if (global.StudyRunner) global.StudyRunner.upgradeMarkdownCodeBlocks(tabBody);
+          if (global.StudyQuiz) global.StudyQuiz.renderMath(tabBody);
+        });
+      }
     } else if (appState.currentTab === 'lab') {
       if (dayObj.visualizer && global.StudyVisualizers) {
         var vizHost = document.createElement('div');
@@ -824,6 +889,19 @@
         tabBody.appendChild(vizHost);
         global.StudyVisualizers.render(dayObj.visualizer, vizHost, dayObj.day, updateChromeStats);
       }
+
+      var hasKeepExamples = Boolean(enrich && enrich.notePath && enrich.codeH2 && Array.isArray(enrich.keepExamples) && enrich.keepExamples.length);
+      if ((dayObj.codeExamples && dayObj.codeExamples.length) || hasKeepExamples) {
+        var ceHeading = document.createElement('h2');
+        ceHeading.className = 'lab-section-heading';
+        ceHeading.textContent = '🐍 Interactive Python Examples';
+        tabBody.appendChild(ceHeading);
+      }
+
+      var codeExamplesHost = document.createElement('div');
+      codeExamplesHost.id = 'lab-code-examples';
+      tabBody.appendChild(codeExamplesHost);
+
       (dayObj.codeExamples || []).forEach(function (ex, exIdx) {
         var card = document.createElement('div');
         card.className = 'card';
@@ -848,8 +926,125 @@
           ul.innerHTML = ex.walkthrough.map(function (w) { return '<li>' + mdInline(w) + '</li>'; }).join('');
           card.appendChild(ul);
         }
-        tabBody.appendChild(card);
+        codeExamplesHost.appendChild(card);
       });
+
+      if (hasKeepExamples) {
+        loadStudyNoteSections(enrich.notePath).then(function (parsed) {
+          if (!codeExamplesHost.isConnected || !parsed || !parsed.byNum) return;
+          var codeChunk = parsed.byNum[enrich.codeH2];
+          if (!codeChunk || !codeChunk.body) return;
+          var parsedExamples = parseMarkdownCodeExamples(codeChunk.body);
+          enrich.keepExamples.forEach(function (exIdx) {
+            var item = parsedExamples[exIdx];
+            if (!item) return;
+            var card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML =
+              '<div class="card-header"><h3 class="card-title">' + mdInline(item.title) + '</h3>' +
+              '<span class="badge badge-purple">PyTorch Example</span></div>';
+            if (global.StudyRunner) {
+              card.appendChild(global.StudyRunner.createCell({
+                code: item.code,
+                label: 'Runnable Example'
+              }));
+            } else {
+              var pre = document.createElement('pre');
+              pre.innerHTML = '<code class="language-python">' + escapeHtml(item.code) + '</code>';
+              card.appendChild(pre);
+            }
+            codeExamplesHost.appendChild(card);
+            if (global.StudyQuiz) global.StudyQuiz.renderMath(card);
+          });
+        });
+      }
+
+      if (nbResources.length) {
+        var nbSection = document.createElement('div');
+        nbSection.id = 'lab-notebooks';
+        nbSection.innerHTML = '<h2 class="lab-section-heading">📓 Course Lab Notebooks</h2>';
+
+        nbResources.forEach(function (nbRes, nbIdx) {
+          if (isStaticDeploy()) {
+            var resolvedNb = resolveCourseMaterialResource(nbRes.path, nbRes.label);
+            var staticCard = document.createElement('div');
+            staticCard.className = 'card';
+            staticCard.id = 'lab-notebook-' + nbIdx;
+            staticCard.innerHTML =
+              '<div class="card-header"><h3 class="card-title">💻 ' + escapeHtml(nbRes.label) + '</h3>' +
+              '<span class="badge badge-purple">Jupyter Notebook</span></div>' +
+              (nbRes.scopeNote ? '<div class="callout callout-info">' + mdInline(nbRes.scopeNote) + '</div>' : '') +
+              '<p style="font-size:0.86rem;color:var(--text-muted);margin:8px 0 12px;">Interactive in-page <code>.ipynb</code> execution runs locally via <code>start_study_hub.py</code>. On GitHub Pages, open the notebook directly on Bristol OneDrive:</p>' +
+              (resolvedNb && resolvedNb.url
+                ? '<a class="btn btn-primary btn-sm" href="' + escapeHtml(resolvedNb.url) + '" target="_blank" rel="noopener">🔒 Open ' + escapeHtml(nbRes.label) + ' on Bristol OneDrive ↗</a>'
+                : '<button type="button" class="btn btn-sm resource-locked-chip">🔒 Bristol Only</button>');
+            var lockBtn = staticCard.querySelector('.resource-locked-chip');
+            if (lockBtn) lockBtn.addEventListener('click', showBristolMaterialModal);
+            nbSection.appendChild(staticCard);
+            return;
+          }
+
+          var drawer = document.createElement('details');
+          drawer.className = 'card lab-nb-drawer';
+          drawer.id = 'lab-notebook-' + nbIdx;
+          if (nbIdx === 0) drawer.open = true;
+
+          drawer.innerHTML =
+            '<summary class="lab-nb-summary">💻 ' + escapeHtml(nbRes.label) + '</summary>' +
+            '<div class="lab-nb-toolbar">' +
+            '  <span class="page-subtitle" style="margin:0;">Cells share a persistent Python session kernel. Edit any cell and press Shift+Enter.</span>' +
+            '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '    <button type="button" class="btn btn-primary btn-sm lab-nb-run-all">▶▶ Run All Cells</button>' +
+            '    <button type="button" class="btn btn-warning btn-sm lab-nb-reset">↺ Restart Kernel</button>' +
+            '  </div>' +
+            '</div>' +
+            '<div class="lab-nb-cells"><div class="loading-state"><div class="spinner"></div><p>Loading notebook...</p></div></div>';
+
+          var cellsHost = drawer.querySelector('.lab-nb-cells');
+          var runAllBtn = drawer.querySelector('.lab-nb-run-all');
+          var resetBtn = drawer.querySelector('.lab-nb-reset');
+          var nbWidgets = [];
+
+          resetBtn.addEventListener('click', function () {
+            if (!global.StudyRunner) return;
+            global.StudyRunner.resetKernel(nbRes.path).then(function () {
+              showToast('Notebook kernel restarted.');
+            });
+          });
+
+          runAllBtn.addEventListener('click', function () {
+            runAllBtn.disabled = true;
+            runAllBtn.textContent = 'Running all...';
+            var chain = Promise.resolve();
+            nbWidgets.forEach(function (w) {
+              chain = chain.then(function () { return w._runCell(); });
+            });
+            chain.finally(function () {
+              runAllBtn.disabled = false;
+              runAllBtn.textContent = '▶▶ Run All Cells';
+            });
+          });
+
+          drawer.addEventListener('toggle', function () {
+            if (drawer.open) {
+              cellsHost.querySelectorAll('.code-editor').forEach(function (ta) {
+                if (!ta.closest('.hidden')) ta.dispatchEvent(new Event('input'));
+              });
+            }
+          });
+
+          nbSection.appendChild(drawer);
+          renderNotebookIntoContainer(cellsHost, {
+            path: nbRes.path,
+            label: nbRes.label,
+            cellRange: nbRes.cellRange || null,
+            setupCells: nbRes.setupCells || null,
+            scopeNote: nbRes.scopeNote || null
+          }, nbWidgets);
+        });
+
+        tabBody.appendChild(nbSection);
+      }
     } else if (appState.currentTab === 'practice') {
       if (global.StudyQuiz) {
         tabBody.appendChild(global.StudyQuiz.renderPracticeTab(dayObj, updateChromeStats, openConfirmModal));
@@ -1348,65 +1543,15 @@
     return (nbMap && nbMap[cellIdx]) || [];
   }
 
-  function renderNotebookView(main) {
-    var doc = appState.markdownDoc;
-    if (!doc || !doc.path) {
-      renderOverview(main);
-      return;
-    }
-
-    main.innerHTML =
-      '<div class="page-header">' +
-      '  <div>' +
-      '    <span class="badge badge-purple">Interactive Notebook Runner</span>' +
-      '    <h1 style="margin-top:6px;">' + escapeHtml(doc.label) + '</h1>' +
-      '    <p class="page-subtitle">Cells share a persistent Python session kernel. Edit any cell and press Shift+Enter to run.</p>' +
-      '  </div>' +
-      '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '    <button id="nb-back-btn" class="btn btn-sm">← Back to Day ' + escapeHtml(String(doc.returnDay)) + '</button>' +
-      '    <button id="nb-run-all-btn" class="btn btn-primary btn-sm">▶▶ Run All Cells</button>' +
-      '    <button id="nb-reset-kernel-btn" class="btn btn-warning btn-sm">↺ Restart Kernel</button>' +
-      '  </div>' +
-      '</div>' +
-      '<div id="nb-cells-container">' +
-      '  <div class="loading-state"><div class="spinner"></div><p>Loading notebook...</p></div>' +
-      '</div>';
-
-    el('nb-back-btn').addEventListener('click', function () {
-      navigateToDay(doc.returnDay, 'notes');
-    });
-
-    var cellWidgets = [];
-
-    el('nb-reset-kernel-btn').addEventListener('click', function () {
-      if (!global.StudyRunner) return;
-      global.StudyRunner.resetKernel(doc.path).then(function () {
-        showToast('Notebook kernel restarted.');
-      });
-    });
-
-    el('nb-run-all-btn').addEventListener('click', function () {
-      var btn = el('nb-run-all-btn');
-      btn.disabled = true;
-      btn.textContent = 'Running all...';
-      var chain = Promise.resolve();
-      cellWidgets.forEach(function (w) {
-        chain = chain.then(function () { return w._runCell(); });
-      });
-      chain.finally(function () {
-        btn.disabled = false;
-        btn.textContent = '▶▶ Run All Cells';
-      });
-    });
-
+  function renderNotebookIntoContainer(container, doc, cellWidgets) {
+    if (!container || !doc || !doc.path) return;
     fetch(doc.path)
       .then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.json();
       })
       .then(function (nb) {
-        var container = el('nb-cells-container');
-        if (!container) return;
+        if (!container.isConnected) return;
         container.innerHTML = '';
         var cells = nb.cells || [];
         var codeCounter = 0;
@@ -1434,7 +1579,7 @@
                 sessionId: doc.path,
                 label: 'In [' + codeCounter + ']'
               });
-              if (pushToRunAll) cellWidgets.push(widget);
+              if (pushToRunAll && Array.isArray(cellWidgets)) cellWidgets.push(widget);
               targetEl.appendChild(widget);
               return;
             }
@@ -1536,7 +1681,7 @@
               sessionId: doc.path,
               label: 'Setup [cell ' + sIdx + ']'
             });
-            cellWidgets.push(setupWidget);
+            if (Array.isArray(cellWidgets)) cellWidgets.push(setupWidget);
             setupBody.appendChild(setupWidget);
           });
           container.appendChild(setupDetails);
@@ -1571,11 +1716,64 @@
         if (global.StudyQuiz) global.StudyQuiz.renderMath(container);
       })
       .catch(function (err) {
-        var container = el('nb-cells-container');
-        if (container) {
+        if (container && container.isConnected) {
           container.innerHTML = '<div class="callout callout-danger">Could not load notebook (' + escapeHtml(err.message) + ').</div>';
         }
       });
+  }
+
+  function renderNotebookView(main) {
+    var doc = appState.markdownDoc;
+    if (!doc || !doc.path) {
+      renderOverview(main);
+      return;
+    }
+
+    main.innerHTML =
+      '<div class="page-header">' +
+      '  <div>' +
+      '    <span class="badge badge-purple">Interactive Notebook Runner</span>' +
+      '    <h1 style="margin-top:6px;">' + escapeHtml(doc.label) + '</h1>' +
+      '    <p class="page-subtitle">Cells share a persistent Python session kernel. Edit any cell and press Shift+Enter to run.</p>' +
+      '  </div>' +
+      '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '    <button id="nb-back-btn" class="btn btn-sm">← Back to Day ' + escapeHtml(String(doc.returnDay)) + '</button>' +
+      '    <button id="nb-run-all-btn" class="btn btn-primary btn-sm">▶▶ Run All Cells</button>' +
+      '    <button id="nb-reset-kernel-btn" class="btn btn-warning btn-sm">↺ Restart Kernel</button>' +
+      '  </div>' +
+      '</div>' +
+      '<div id="nb-cells-container">' +
+      '  <div class="loading-state"><div class="spinner"></div><p>Loading notebook...</p></div>' +
+      '</div>';
+
+    el('nb-back-btn').addEventListener('click', function () {
+      navigateToDay(doc.returnDay, 'notes');
+    });
+
+    var cellWidgets = [];
+
+    el('nb-reset-kernel-btn').addEventListener('click', function () {
+      if (!global.StudyRunner) return;
+      global.StudyRunner.resetKernel(doc.path).then(function () {
+        showToast('Notebook kernel restarted.');
+      });
+    });
+
+    el('nb-run-all-btn').addEventListener('click', function () {
+      var btn = el('nb-run-all-btn');
+      btn.disabled = true;
+      btn.textContent = 'Running all...';
+      var chain = Promise.resolve();
+      cellWidgets.forEach(function (w) {
+        chain = chain.then(function () { return w._runCell(); });
+      });
+      chain.finally(function () {
+        btn.disabled = false;
+        btn.textContent = '▶▶ Run All Cells';
+      });
+    });
+
+    renderNotebookIntoContainer(el('nb-cells-container'), doc, cellWidgets);
   }
 
   /* ========================================================================
@@ -1673,9 +1871,173 @@
     if (global.StudyQuiz) global.StudyQuiz.renderMath(main);
   }
 
+  function setPlanSidebarOpen(isOpen, persist) {
+    appState.planSidebarOpen = Boolean(isOpen);
+    if (persist) {
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem('semt20003_plan_sidebar_open', appState.planSidebarOpen ? '1' : '0');
+        }
+      } catch (e) {}
+    }
+    var aside = el('plan-sidebar');
+    var backdrop = el('plan-backdrop');
+    var btn = el('topbar-plan-btn');
+    if (aside) aside.classList.toggle('hidden', !appState.planSidebarOpen);
+    if (backdrop) {
+      var showBackdrop = appState.planSidebarOpen && global.innerWidth <= 1100;
+      backdrop.classList.toggle('hidden', !showBackdrop);
+    }
+    if (btn) {
+      btn.setAttribute('aria-expanded', appState.planSidebarOpen ? 'true' : 'false');
+      btn.classList.toggle('active', appState.planSidebarOpen);
+    }
+  }
+
+  function hidePlanSidebar() {
+    var aside = el('plan-sidebar');
+    var backdrop = el('plan-backdrop');
+    var btn = el('topbar-plan-btn');
+    if (aside) aside.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (btn) {
+      btn.classList.add('hidden');
+      btn.classList.remove('active');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function renderPlanSidebar(dayObj) {
+    var aside = el('plan-sidebar');
+    var btn = el('topbar-plan-btn');
+    var btnText = el('topbar-plan-text');
+    var dayPlan = dayObj && global.DAY_STUDY_PLANS && global.DAY_STUDY_PLANS[dayObj.day];
+
+    if (appState.view !== 'day' || !dayPlan || !Array.isArray(dayPlan.steps) || !dayPlan.steps.length || !aside) {
+      hidePlanSidebar();
+      return;
+    }
+
+    var checkedCount = dayPlan.steps.filter(function (st) {
+      return global.StudyStorage.isPlanStepChecked(st.id);
+    }).length;
+
+    if (btn) btn.classList.remove('hidden');
+    if (btnText) btnText.textContent = 'Approach (' + checkedCount + '/' + dayPlan.steps.length + ')';
+
+    var phaseClass = function (p) {
+      var k = String(p || '').toLowerCase();
+      if (k.indexOf('watch') !== -1) return 'phase-watch';
+      if (k.indexOf('read') !== -1) return 'phase-read';
+      if (k.indexOf('lab') !== -1) return 'phase-lab';
+      if (k.indexOf('practice') !== -1) return 'phase-practice';
+      if (k.indexOf('warm') !== -1) return 'phase-warmup';
+      return 'phase-wrapup';
+    };
+
+    aside.innerHTML =
+      '<div class="plan-sidebar-header">' +
+      '  <div class="plan-sidebar-title-row">' +
+      '    <span class="day-plan-title">🧭 Day ' + dayObj.day + ' Approach</span>' +
+      '    <button type="button" id="plan-sidebar-close-btn" class="icon-btn" aria-label="Close approach sidebar" title="Close">✕</button>' +
+      '  </div>' +
+      '  <div class="plan-sidebar-badges">' +
+      (dayPlan.totalTime ? '<span class="badge">' + escapeHtml(dayPlan.totalTime) + '</span>' : '') +
+      '    <span class="badge badge-accent day-plan-count">' + checkedCount + '/' + dayPlan.steps.length + ' done</span>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="plan-sidebar-body"></div>';
+
+    var closeBtn = aside.querySelector('#plan-sidebar-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        setPlanSidebarOpen(false, true);
+      });
+    }
+
+    var bodyDiv = aside.querySelector('.plan-sidebar-body');
+    if (dayPlan.strategy) {
+      var stratP = document.createElement('p');
+      stratP.className = 'day-plan-strategy';
+      stratP.innerHTML = mdInline(dayPlan.strategy);
+      bodyDiv.appendChild(stratP);
+    }
+
+    var listOl = document.createElement('ol');
+    listOl.className = 'day-plan-list';
+
+    dayPlan.steps.forEach(function (st, sIdx) {
+      var isDone = global.StudyStorage.isPlanStepChecked(st.id);
+      var li = document.createElement('li');
+      li.className = 'day-plan-step' + (isDone ? ' done' : '');
+
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'day-plan-checkbox';
+      cb.checked = isDone;
+      cb.setAttribute('aria-label', 'Mark step ' + (sIdx + 1) + ' done');
+
+      var numSpan = document.createElement('span');
+      numSpan.className = 'day-plan-num';
+      numSpan.textContent = String(sIdx + 1);
+
+      var contentDiv = document.createElement('div');
+      contentDiv.className = 'day-plan-step-content';
+      contentDiv.innerHTML =
+        '<div class="day-plan-step-top">' +
+        '  <span class="badge ' + phaseClass(st.phase) + '">' + escapeHtml(st.phase || 'Step') + '</span>' +
+        (st.optional ? '<span class="badge badge-warning">Optional</span>' : '') +
+        (st.time ? '<span class="day-plan-time">' + escapeHtml(st.time) + '</span>' : '') +
+        '</div>' +
+        '<div class="day-plan-step-title">' + mdInline(st.title || '') + '</div>' +
+        (st.detail ? '<div class="day-plan-step-detail">' + mdInline(st.detail) + '</div>' : '');
+
+      cb.addEventListener('change', function () {
+        var nowChecked = global.StudyStorage.togglePlanStep(st.id);
+        li.classList.toggle('done', nowChecked);
+        var newCount = dayPlan.steps.filter(function (x) {
+          return global.StudyStorage.isPlanStepChecked(x.id);
+        }).length;
+        var badgeEl = aside.querySelector('.day-plan-count');
+        if (badgeEl) badgeEl.textContent = newCount + '/' + dayPlan.steps.length + ' done';
+        var topText = el('topbar-plan-text');
+        if (topText) topText.textContent = 'Approach (' + newCount + '/' + dayPlan.steps.length + ')';
+      });
+
+      li.appendChild(cb);
+      li.appendChild(numSpan);
+      li.appendChild(contentDiv);
+
+      if (st.action && st.action.label) {
+        var actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'btn btn-sm day-plan-jump-btn';
+        actBtn.textContent = st.action.label;
+        actBtn.addEventListener('click', function () {
+          if (st.action.type === 'view' && st.action.view) {
+            navigateTo(st.action.view);
+          } else if (st.action.type === 'day-tab') {
+            jumpToDayTarget(dayObj.day, st.action.tab || 'notes', st.action.targetId || null);
+          }
+          if (global.innerWidth <= 1100) {
+            setPlanSidebarOpen(false, false);
+          }
+        });
+        li.appendChild(actBtn);
+      }
+
+      listOl.appendChild(li);
+    });
+
+    bodyDiv.appendChild(listOl);
+    if (global.StudyQuiz) global.StudyQuiz.renderMath(aside);
+    setPlanSidebarOpen(appState.planSidebarOpen, false);
+  }
+
   function renderCurrentView() {
     var main = el('main-content');
     if (!main) return;
+    if (appState.view !== 'day') hidePlanSidebar();
     if (appState.view === 'overview') renderOverview(main);
     else if (appState.view === 'day') renderDayView(main);
     else if (appState.view === 'progress') renderProgressView(main);
@@ -1714,6 +2076,19 @@
     el('sidebar-toggle-btn').addEventListener('click', toggleSidebar);
     var sbBackdrop = el('sidebar-backdrop');
     if (sbBackdrop) sbBackdrop.addEventListener('click', closeSidebar);
+
+    var planToggleBtn = el('topbar-plan-btn');
+    if (planToggleBtn) {
+      planToggleBtn.addEventListener('click', function () {
+        setPlanSidebarOpen(!appState.planSidebarOpen, true);
+      });
+    }
+    var planBackdrop = el('plan-backdrop');
+    if (planBackdrop) {
+      planBackdrop.addEventListener('click', function () {
+        setPlanSidebarOpen(false, false);
+      });
+    }
 
     document.querySelectorAll('.sidebar .nav-item[data-view]').forEach(function (btn) {
       btn.addEventListener('click', function () {

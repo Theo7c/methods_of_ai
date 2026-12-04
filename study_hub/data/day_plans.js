@@ -18,7 +18,7 @@
           detail: "Starting from zero? Watch **Video 3** (*3Blue1Brown*) before Video 1 so derivatives and slopes feel natural.",
           time: "17 min",
           optional: false,
-          action: { label: "Open Video 3 →", type: "day-tab", tab: "videos", targetId: "video-card-2" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-2" }
         },
         {
           id: "d1-step-2",
@@ -36,7 +36,7 @@
           detail: "Get the visual picture of matrix shapes and dot products before doing $2\\times 2$ inverses.",
           time: "10 min",
           optional: false,
-          action: { label: "Open Video 2 →", type: "day-tab", tab: "videos", targetId: "video-card-1" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-1" }
         },
         {
           id: "d1-step-4",
@@ -54,7 +54,7 @@
           detail: "Now that you know slopes and matrices, watch how least squares fits a line to data.",
           time: "27 min",
           optional: false,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d1-step-6",
@@ -72,7 +72,7 @@
           detail: "Try the **Ex 1.4** and **Ex 1.5** presets in the visualizer, then press **▶ Run** on both Python examples.",
           time: "25 min",
           optional: false,
-          action: { label: "Open Lab & Code →", type: "day-tab", tab: "lab", targetId: "lab-visualizer" }
+          action: { label: "Open Interactive & Code →", type: "day-tab", tab: "lab", targetId: "lab-visualizer" }
         },
         {
           id: "d1-step-8",
@@ -115,7 +115,7 @@
           detail: "Focus on how logits map through the sigmoid curve into probabilities in $(0,1)$.",
           time: "9 min",
           optional: false,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d2-step-3",
@@ -133,7 +133,7 @@
           detail: "Watch in order: **Video 2** explains turning multi-class logits into probabilities, and **Video 3** explains why Cross-Entropy penalizes confident wrong predictions.",
           time: "24 min",
           optional: false,
-          action: { label: "Open Video 2 →", type: "day-tab", tab: "videos", targetId: "video-card-1" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-1" }
         },
         {
           id: "d2-step-5",
@@ -151,7 +151,7 @@
           detail: "Drag the logit slider to $-100$ to watch naive `log(sigmoid)` underflow while `F.logsigmoid` stays exact, then test Softmax shift invariance.",
           time: "25 min",
           optional: false,
-          action: { label: "Open Lab & Code →", type: "day-tab", tab: "lab", targetId: "lab-visualizer" }
+          action: { label: "Open Interactive & Code →", type: "day-tab", tab: "lab", targetId: "lab-visualizer" }
         },
         {
           id: "d2-step-7",
@@ -194,7 +194,7 @@
           detail: "If starting from zero, **Video 3** walks through every arithmetic step slowly; **Video 1** gives the big geometric picture. (Leave Video 2 for Step 5!)",
           time: "45 min",
           optional: false,
-          action: { label: "Open Video 3 →", type: "day-tab", tab: "videos", targetId: "video-card-2" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-2" }
         },
         {
           id: "d3-step-3",
@@ -221,7 +221,7 @@
           detail: "Focus on how upstream error signals flow backward layer by layer.",
           time: "14 min",
           optional: false,
-          action: { label: "Open Video 2 →", type: "day-tab", tab: "videos", targetId: "video-card-1" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-1" }
         },
         {
           id: "d3-step-6",
@@ -273,7 +273,7 @@
           detail: "Video 1 is 10 hours long and Video 2 is 25 hours — **only watch the first ~30 min on Tensor creation, shapes, and indexing** (use Video 2 strictly as a reference).",
           time: "30 min",
           optional: false,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d4-step-3",
@@ -334,7 +334,7 @@
           detail: "Video 1 builds visual intuition for layers and weights; Video 2 shows how ReLUs combine into curved decision boundaries. *(Video 3 is optional recap.)*",
           time: "37 min",
           optional: false,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d5-step-3",
@@ -395,7 +395,7 @@
           detail: "Optional quick refresher on gradient descent before adding minibatch noise and momentum.",
           time: "15–24 min",
           optional: true,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d6-step-3",
@@ -413,7 +413,7 @@
           detail: "Short, crystal-clear explanation of how Adam combines Momentum + RMSProp + bias correction. *(Video 3 Karpathy micrograd is optional deep coding.)*",
           time: "8 min",
           optional: false,
-          action: { label: "Open Video 2 →", type: "day-tab", tab: "videos", targetId: "video-card-1" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-1" }
         },
         {
           id: "d6-step-5",
@@ -465,7 +465,7 @@
           detail: "Both are quick StatQuest animations that make Sections 1–2 effortless.",
           time: "13 min",
           optional: false,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         },
         {
           id: "d7-step-3",
@@ -492,7 +492,7 @@
           detail: "Lock in TP/FP/FN/TN before computing Precision, Recall, $F_1$, and Focal Loss.",
           time: "12 min",
           optional: false,
-          action: { label: "Open Video 3 →", type: "day-tab", tab: "videos", targetId: "video-card-2" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-2" }
         },
         {
           id: "d7-step-6",
@@ -535,7 +535,7 @@
           detail: "**Video 2** is the shortest, clearest intro to 2D image filters; **Video 1** deepens the sliding-kernel intuition (focus on the 2D image section). *(Video 3 Stanford CS231n 1h15m is optional.)*",
           time: "30 min",
           optional: false,
-          action: { label: "Open Video 2 →", type: "day-tab", tab: "videos", targetId: "video-card-1" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-1" }
         },
         {
           id: "d8-step-3",
@@ -614,7 +614,7 @@
           detail: "Lecture 9 is formally **non-examinable** — watch 3Blue1Brown on Transformers and run the causal attention example only after your mock exam.",
           time: "35 min",
           optional: true,
-          action: { label: "Open Video 1 →", type: "day-tab", tab: "videos", targetId: "video-card-0" }
+          action: { label: "Watch Video →", type: "day-tab", tab: "notes", targetId: "inline-video-0" }
         }
       ]
     },

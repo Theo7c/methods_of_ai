@@ -31,6 +31,7 @@
   <script defer src="data/tldr_6_to_8.js"></script>
   <script defer src="data/day_plans.js"></script>
   <script defer src="data/notebook_hints.js"></script>
+  <script defer src="data/section_enrichment.js"></script>
   <script defer src="js/markdown.js"></script>
   <script defer src="js/runner.js"></script>
   <script defer src="js/storage.js"></script>
@@ -73,6 +74,9 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="btn btn-sm plan-toggle-btn hidden" id="topbar-plan-btn" aria-controls="plan-sidebar" aria-expanded="false" title="Toggle Recommended Approach Sidebar">
+          🧭 <span id="topbar-plan-text">Approach</span>
+        </button>
         <button type="button" class="exam-pill" id="topbar-exam-pill" title="Set Exam Date / Countdown">
           <span aria-hidden="true">📅</span>
           <span id="topbar-exam-text">Set Exam Date</span>
@@ -153,6 +157,8 @@
           <p>Loading SEMT20003 Study Hub...</p>
         </div>
       </main>
+      <div id="plan-backdrop" class="sidebar-backdrop hidden"></div>
+      <aside id="plan-sidebar" class="plan-sidebar hidden" aria-label="Recommended Study Approach"></aside>
     </div>
   </div>
 
