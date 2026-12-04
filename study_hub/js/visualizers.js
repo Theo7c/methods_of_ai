@@ -985,7 +985,7 @@
       } else if (p <= 37) {
         regime = 'Critical Regime / Interpolation Threshold (p ≈ n)';
         badgeCls = 'badge badge-danger';
-        desc = 'Model has just enough parameters to interpolate all $n=30$ training points ($\text{Train Error} \\to 0$). Fitting label noise causes huge weight norms and a sharp <strong>Test Error peak</strong>!';
+        desc = 'Model has just enough parameters to interpolate all $n=30$ training points ($\\text{Train Error} \\to 0$). Fitting label noise causes huge weight norms and a sharp <strong>Test Error peak</strong>!';
       } else {
         regime = 'Modern Over-Parameterized Regime (p > n)';
         badgeCls = 'badge badge-success';

@@ -14,6 +14,12 @@
       .replace(/"/g, '&quot;');
   }
 
+  function escapeMathHtml(str) {
+    return String(str || '')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
   function stashTokens(text, tokens) {
     var out = String(text || '');
 
@@ -23,18 +29,27 @@
       return key;
     }
 
+    function pushBlockToken(html) {
+      var key = '@@STASH_BLOCK_' + tokens.length + '@@';
+      tokens.push(html);
+      return key;
+    }
+
     // 1. Fenced code blocks ```lang ... ```
     out = out.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, function (_, lang, code) {
       var cls = lang ? ' class="language-' + escapeHtml(lang) + '"' : '';
-      return pushToken('<pre><code' + cls + '>' + escapeHtml(code.replace(/\r?\n$/, '')) + '</code></pre>');
+      return pushBlockToken('<pre><code' + cls + '>' + escapeHtml(code.replace(/\r?\n$/, '')) + '</code></pre>');
     });
 
-    // 2. Display math $$...$$ and \[...\]
+    // 2. Display math $$...$$, \[...\], and bare LaTeX display environments
     out = out.replace(/\$\$([\s\S]*?)\$\$/g, function (m) {
-      return pushToken(m);
+      return pushBlockToken(escapeMathHtml(m));
     });
     out = out.replace(/\\\[([\s\S]*?)\\\]/g, function (m) {
-      return pushToken(m);
+      return pushBlockToken(escapeMathHtml(m));
+    });
+    out = out.replace(/\\begin\{(align\*?|equation\*?|gather\*?|alignat\*?|CD|multline\*?)\}[\s\S]*?\\end\{\1\}/g, function (m) {
+      return pushBlockToken(escapeMathHtml(m));
     });
 
     // 3. Inline code `...`
@@ -44,10 +59,10 @@
 
     // 4. Inline math $...$ and \(...\)
     out = out.replace(/\\\(([\s\S]*?)\\\)/g, function (m) {
-      return pushToken(m);
+      return pushToken(escapeMathHtml(m));
     });
     out = out.replace(/\$([^\n$]+?)\$/g, function (m) {
-      return pushToken(m);
+      return pushToken(escapeMathHtml(m));
     });
 
     return out;
@@ -57,7 +72,7 @@
     var out = String(text || '');
     // Restore in reverse or iteratively in case a stashed token was nested
     for (var pass = 0; pass < 2; pass++) {
-      out = out.replace(/@@STASH_(\d+)@@/g, function (_, idx) {
+      out = out.replace(/@@STASH_(?:BLOCK_)?(\d+)@@/g, function (_, idx) {
         var val = tokens[Number(idx)];
         return val !== undefined ? val : '';
       });
@@ -147,7 +162,7 @@
       }
 
       // Stashed block (pre/code or display math alone on a line)
-      if (/^@@STASH_\d+@@$/.test(trimmed)) {
+      if (/^@@STASH_(?:BLOCK_)?\d+@@$/.test(trimmed)) {
         out.push('<div class="md-block-token">' + trimmed + '</div>');
         i++;
         continue;
@@ -229,6 +244,7 @@
         var curTrim = cur.trim();
         if (!curTrim) break;
         if (/^(#{1,4}\s+|[-*]\s+|\d+\.\s+|>\s?|(-{3,}|\*{3,}|_{3,})$)/.test(curTrim)) break;
+        if (/^@@STASH_BLOCK_\d+@@$/.test(curTrim)) break;
         if (cur.indexOf('|') !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) break;
         paraLines.push(formatInlineCore(curTrim));
         i++;

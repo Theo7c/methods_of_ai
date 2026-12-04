@@ -1134,6 +1134,16 @@
   /* ========================================================================
      View 5: Global Search
      ======================================================================== */
+  function cleanSearchSnippet(raw) {
+    var s = String(raw || '').replace(/<[^>]+>/g, '').slice(0, 140);
+    var matches = s.match(/(^|[^\\])\$/g);
+    if (matches && matches.length % 2 === 1) {
+      var lastIdx = s.lastIndexOf('$');
+      if (lastIdx !== -1) s = s.slice(0, lastIdx).trim();
+    }
+    return s;
+  }
+
   function renderSearchView(main) {
     var q = appState.searchQuery.trim().toLowerCase();
     if (!q) {
@@ -1166,7 +1176,7 @@
             itemId: firstQuizId,
             badge: 'Day ' + d.day + ' · Notes',
             title: s.title,
-            snippet: (s.intuition || s.content || s.workedExample || '').replace(/<[^>]+>/g, '').slice(0, 140)
+            snippet: cleanSearchSnippet(s.intuition || s.content || s.workedExample || '')
           });
         }
       });
@@ -1180,7 +1190,7 @@
             itemId: mcq.id || ('d' + d.day + '_mcq_' + idx),
             badge: 'Day ' + d.day + ' · Part I MCQ',
             title: mcq.topic || ('MCQ ' + (idx + 1)),
-            snippet: mcqStem.replace(/<[^>]+>/g, '').slice(0, 140)
+            snippet: cleanSearchSnippet(mcqStem)
           });
         }
       });
@@ -1211,13 +1221,14 @@
       card.className = 'card';
       card.innerHTML =
         '<div class="card-header"><strong>' + escapeHtml(r.title) + '</strong><span class="badge badge-accent">' + escapeHtml(r.badge) + '</span></div>' +
-        '<p style="font-size:0.86rem;color:var(--text-muted);margin:0 0 10px;">' + escapeHtml(r.snippet) + '...</p>' +
+        '<p style="font-size:0.86rem;color:var(--text-muted);margin:0 0 10px;">' + mdInline(r.snippet) + '...</p>' +
         '<button class="btn btn-primary btn-sm">Open →</button>';
       card.querySelector('button').addEventListener('click', function () {
         navigateToDay(r.day, r.tab, r.itemId);
       });
       list.appendChild(card);
     });
+    if (global.StudyQuiz) global.StudyQuiz.renderMath(list);
   }
 
   function openMarkdownDoc(path, label, returnDay) {

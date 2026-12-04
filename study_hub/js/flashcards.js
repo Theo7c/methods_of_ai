@@ -186,8 +186,8 @@
       });
     });
 
-    if (fcState.flipped && global.StudyQuiz && global.StudyQuiz.renderMath) {
-      global.StudyQuiz.renderMath(document.getElementById('fc-back'));
+    if (global.StudyQuiz && global.StudyQuiz.renderMath) {
+      global.StudyQuiz.renderMath(document.getElementById('fc-face'));
     }
   }
 

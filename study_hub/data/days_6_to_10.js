@@ -1826,7 +1826,7 @@
             "Set `bias=False` on `Conv2d`.",
             "`BatchNorm2d(32)` has $2 \\times 32 = 64$ learnable parameters ($\\gamma_c$ and $\\beta_c$)."
           ],
-          solution: "Conv2d contributes $32 \\times 16 \\times 9 = 4608$ params; BatchNorm2d contributes $64$ ($\gamma$ and $\\beta$); total $= 4672$.",
+          solution: "Conv2d contributes $32 \\times 16 \\times 9 = 4608$ params; BatchNorm2d contributes $64$ ($\\gamma$ and $\\beta$); total $= 4672$.",
           solutionCode:
             "import torch\n" +
             "import torch.nn as nn\n" +
@@ -2015,7 +2015,7 @@
           "$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V$$\n" +
           "- **Causal Masking:** Sets future token scores to $-\\infty$ before softmax (`torch.triu(..., diagonal=1)`) so tokens only attend to themselves and earlier tokens.",
         workedExample:
-          "For sequence length $S=3$, the upper-triangular causal mask sets positions $(0,1), (0,2), (1,2)$ to $-\\infty$. Since $e^{-\\infty} = 0$, token $0$ puts $100\\%$ attention weight on itself, token $1$ attends to $\{0,1\}$, and token $2$ attends to $\{0,1,2\}$.",
+          "For sequence length $S=3$, the upper-triangular causal mask sets positions $(0,1), (0,2), (1,2)$ to $-\\infty$. Since $e^{-\\infty} = 0$, token $0$ puts $100\\%$ attention weight on itself, token $1$ attends to $\\{0,1\\}$, and token $2$ attends to $\\{0,1,2\\}$.",
         examTip: "Non-examinable! Enjoy the intuition without stressing about memorizing this for the exam.",
         inlineQuizzes: [
           {
