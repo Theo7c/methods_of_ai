@@ -29,7 +29,13 @@
       { label: "Hand-Written Notes 1", path: "../course_materials/01_Regression/notes1-regression.pdf", type: "pdf" },
       { label: "Exercise Sheet 1", path: "../course_materials/01_Regression/exercises1-regression.pdf", type: "pdf" },
       { label: "Exercise 1 Hints", path: "../course_materials/01_Regression/exercises1-regression_solution_hints.pdf", type: "pdf" },
-      { label: "Lab 1 Notebook", path: "../course_materials/01_Regression/linear_regression.ipynb", type: "ipynb" },
+      {
+        label: "Lab 1 Notebook (Parts 1–2: Regression)",
+        path: "../course_materials/01_Regression/linear_regression.ipynb",
+        type: "ipynb",
+        cellRange: [0, 16],
+        scopeNote: "Showing Parts 1–2 (Straight Line & Quadratic Normal Equation for Day 1). Part 3 (Gradient Descent) belongs to Day 3 — expand the preview drawer at the bottom if you want to look ahead."
+      },
       { label: "Day 1 Study Notes", path: "../study_notes/01_Regression.md", type: "md" }
     ],
     visualizer: "normal-eq",
@@ -348,13 +354,13 @@
           topic: "Feature Engineering in PyTorch",
           marks: 6,
           prompt: "Fit $\\hat{y}(x) = w_0 + w_1 \\sin(x) - w_2 x$ to the given data using the Normal Equation, then print `w` and the Mean Squared Error (MSE).",
-          starterCode: "import torch as t\nimport math\nx = t.linspace(0, math.pi, 15)\ny = 1.0 + 3.0 * t.tensor([math.sin(v) for v in x.numpy()]) - 0.5 * x\n# TODO: build X for w0 + w1*sin(x) - w2*x, solve w, print w and MSE\n",
+          starterCode: "import torch as t\nimport math\nx = t.linspace(0, math.pi, 15)\ny = 1.0 + 3.0 * t.sin(x) - 0.5 * x\n# TODO: build X for w0 + w1*sin(x) - w2*x, solve w, print w and MSE\n",
           hints: [
             "Rewrite - w2*x as + w2*(-x), so the third column of X is -x.",
             "Compute mse = ((X @ w - y) ** 2).mean()."
           ],
           solution: "<p>Stack <code>[t.ones(15), sin_x, -x]</code> along <code>dim=-1</code>, solve <code>t.linalg.inv(X.mT @ X) @ (X.mT @ y)</code>, and compute <code>((X @ w - y)**2).mean()</code>.</p>",
-          solutionCode: "import torch as t\nimport math\nx = t.linspace(0, math.pi, 15)\nsin_x = t.tensor([math.sin(float(v)) for v in x.numpy()])\ny = 1.0 + 3.0 * sin_x - 0.5 * x\nX = t.stack([t.ones(15), sin_x, -x], dim=-1)\nw = t.linalg.inv(X.mT @ X) @ (X.mT @ y)\nmse = ((X @ w - y) ** 2).mean().item()\nprint('w:', w, 'MSE:', round(mse, 6))"
+          solutionCode: "import torch as t\nimport math\nx = t.linspace(0, math.pi, 15)\nsin_x = t.sin(x)\ny = 1.0 + 3.0 * sin_x - 0.5 * x\nX = t.stack([t.ones(15), sin_x, -x], dim=-1)\nw = t.linalg.inv(X.mT @ X) @ (X.mT @ y)\nmse = ((X @ w - y) ** 2).mean().item()\nprint('w:', w, 'MSE:', round(mse, 6))"
         }
       ],
       analyticQuestions: [
@@ -420,7 +426,13 @@
       { label: "Hand-Written Notes 2", path: "../course_materials/02_Classification/notes2-classification.pdf", type: "pdf" },
       { label: "Exercise Sheet 2", path: "../course_materials/02_Classification/exercises2-classification.pdf", type: "pdf" },
       { label: "Exercise 2 Hints", path: "../course_materials/02_Classification/exercises2-classification_solution_hints.pdf", type: "pdf" },
-      { label: "Lab 2 Notebook", path: "../course_materials/02_Classification/linear_classification.ipynb", type: "ipynb" },
+      {
+        label: "Lab 2 Notebook (Part 1: Log-Sigmoid Stability)",
+        path: "../course_materials/02_Classification/linear_classification.ipynb",
+        type: "ipynb",
+        cellRange: [0, 16],
+        scopeNote: "Showing Part 1 (Sigmoid & Log-Sigmoid Numerical Stability for Day 2). Part 2 (Logistic Regression Gradient Descent) belongs to Day 3 — expand the preview drawer at the bottom if you want to look ahead."
+      },
       { label: "Day 2 Study Notes", path: "../study_notes/02_Classification.md", type: "md" }
     ],
     visualizer: "classification",
@@ -732,7 +744,7 @@
             "Return `exps / exps.sum(dim=-1, keepdim=True)`."
           ],
           solution: "<p>Subtracting <code>logits.max()</code> makes the largest exponent $e^0 = 1$, avoiding overflow.</p>",
-          solutionCode: "import torch as t\n\ndef stable_softmax(logits):\n    shifted = logits - float(logits.numpy().max())\n    exps = t.exp(shifted)\n    return exps / exps.sum()\n\nz = t.tensor([1000.0, 1001.0, 999.0])\nprint(stable_softmax(z))"
+          solutionCode: "import torch as t\n\ndef stable_softmax(logits):\n    shifted = logits - logits.max()\n    exps = t.exp(shifted)\n    return exps / exps.sum()\n\nz = t.tensor([1000.0, 1001.0, 999.0])\nprint(stable_softmax(z))"
         }
       ],
       analyticQuestions: [
@@ -797,7 +809,23 @@
       { label: "Hand-Written Notes 3", path: "../course_materials/03_Gradient_Descent_Backprop/notes3-gradientdescent.pdf", type: "pdf" },
       { label: "Exercise Sheet 3", path: "../course_materials/03_Gradient_Descent_Backprop/exercises3-gradientdescent.pdf", type: "pdf" },
       { label: "Exercise 3 Hints", path: "../course_materials/03_Gradient_Descent_Backprop/exercises3-gradientdescent_solution_hints.pdf", type: "pdf" },
-      { label: "Day 3 Study Notes", path: "../study_notes/03_Gradient_Descent_Backprop.md", type: "md" }
+      { label: "Day 3 Study Notes", path: "../study_notes/03_Gradient_Descent_Backprop.md", type: "md" },
+      {
+        label: "Lab 1 Part 3: Linear Regression GD",
+        path: "../course_materials/01_Regression/linear_regression.ipynb",
+        type: "ipynb",
+        cellRange: [17, 25],
+        setupCells: [1, 16],
+        scopeNote: "Focused on Part 3 (Gradient Descent for Linear Regression). Dataset & 3-feature design matrix setup from Day 1 (cells 1 & 16) are included above so you can run Part 3 immediately."
+      },
+      {
+        label: "Lab 2 Part 2: Logistic Regression GD",
+        path: "../course_materials/02_Classification/linear_classification.ipynb",
+        type: "ipynb",
+        cellRange: [17, 22],
+        setupCells: [1, 16],
+        scopeNote: "Focused on Part 2 (Gradient Descent for Logistic Regression). Dataset & stable log-sigmoid loss setup from Day 2 (cells 1 & 16) are included above so you can run Part 2 immediately."
+      }
     ],
     visualizer: "gd-backprop",
     sections: [
@@ -1357,7 +1385,7 @@
         title: "Mutability (.clone vs Alias) & Vectorized L2 Norm",
         badge: "Lab 4 · Pitfalls",
         description: "Demonstrate tensor aliasing vs .clone(), slicing with None, and vectorized row L2 norms (Ex 5.6).",
-        code: "import torch as t\n\n# 1. Aliasing vs independent copy (a.clone() in full PyTorch)\na = t.tensor([1.0, 2.0, 3.0])\nb = a\nc = t.tensor(a.numpy().copy())\nb[0] = 99.0\nprint('After b[0]=99 -> a:', a, '| c (cloned):', c)\n\n# 2. Slicing & unsqueeze via None\npts = t.arange(6).reshape(3, 2)\nprint('pts[1:, 0]:', pts[1:, 0])\nprint('pts[None].shape:', pts[None].shape)\n\n# 3. Vectorized L2 row norm (Ex 5.6)\nX = t.tensor([[3.0, 4.0], [5.0, 12.0], [8.0, 15.0]])\nnorms = t.sqrt((X ** 2).sum(dim=1))\nprint('Row L2 norms:', norms)",
+        code: "import torch as t\n\n# 1. Aliasing vs independent copy (.clone())\na = t.tensor([1.0, 2.0, 3.0])\nb = a\nc = a.clone()\nb[0] = 99.0\nprint('After b[0]=99 -> a:', a, '| c (cloned):', c)\n\n# 2. Slicing & unsqueeze via None\npts = t.arange(6).reshape(3, 2)\nprint('pts[1:, 0]:', pts[1:, 0])\nprint('pts[None].shape:', pts[None].shape)\n\n# 3. Vectorized L2 row norm (Ex 5.6)\nX = t.tensor([[3.0, 4.0], [5.0, 12.0], [8.0, 15.0]])\nnorms = t.sqrt((X ** 2).sum(dim=1))\nprint('Row L2 norms:', norms)",
         walkthrough: [
           "b = a shares memory with a, whereas c = a.clone() creates an independent copy.",
           "pts[None] prepends a size-1 batch dimension.",
@@ -1532,7 +1560,6 @@
       { label: "Exercise 5 Hints", path: "../course_materials/05_Neural_Networks/exercises5-pytorch-nn_solution_hints.pdf", type: "pdf" },
       { label: "Lecture 5 Lab", path: "../course_materials/05_Neural_Networks/lecture_5_lab.ipynb", type: "ipynb" },
       { label: "Lecture 5 MNIST Lab", path: "../course_materials/05_Neural_Networks/lecture_5_lab_mnist.ipynb", type: "ipynb" },
-      { label: "NNs for MNIST Notebook", path: "../course_materials/05_Neural_Networks/6_2_nns_for_mnist.ipynb", type: "ipynb" },
       { label: "Day 5 Study Notes", path: "../study_notes/05_Neural_Networks.md", type: "md" }
     ],
     visualizer: "mlp-regions",

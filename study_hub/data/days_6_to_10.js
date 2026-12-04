@@ -24,6 +24,7 @@
       { label: "Exercise Sheet 6", path: "../course_materials/06_Optimization/exercises6-optimisation-in-ai.pdf", type: "pdf" },
       { label: "Exercise 6 Solution Hints", path: "../course_materials/06_Optimization/exercises6-optimisation-in-ai_solution_hints.pdf", type: "pdf" },
       { label: "PyTorch Optimizers Lab", path: "../course_materials/06_Optimization/7_1_torchoptim.ipynb", type: "ipynb" },
+      { label: "MNIST Optimizer Tuning Lab (SGD vs Adam)", path: "../course_materials/05_Neural_Networks/6_2_nns_for_mnist.ipynb", type: "ipynb" },
       { label: "Day 6 Study Notes", path: "../study_notes/06_Optimization.md", type: "md" }
     ],
     visualizer: "optimizers",
@@ -567,9 +568,10 @@
             "opt.zero_grad()\n" +
             "loss = nn.MSELoss()(model(x), y)\n" +
             "loss.backward()\n" +
-            "for p in model.parameters():\n" +
-            "    if p.grad is not None:\n" +
-            "        p.grad.data = p.grad.data.clamp(-1.0, 1.0) if hasattr(p.grad.data, 'clamp') else torch.tensor(p.grad._data.clip(-1.0, 1.0))\n" +
+            "with torch.no_grad():\n" +
+            "    for p in model.parameters():\n" +
+            "        if p.grad is not None:\n" +
+            "            p.grad.clamp_(-1.0, 1.0)\n" +
             "opt.step()\n" +
             "print('Clipped step complete')"
         }
@@ -1044,7 +1046,7 @@
           "    e2 = model(x_val).view(-1)\n" +
           "    print('Eval pass 1: ', e1)\n" +
           "    print('Eval pass 2: ', e2)\n" +
-          "    print('Eval max sq diff:', ((e1 - e2) ** 2).mean().item())",
+          "    print('Eval max sq diff:', ((e1 - e2) ** 2).max().item())",
         walkthrough: [
           "nn.Dropout(p=0.5) drops 50% of features during model.train() and scales survivors by 2.",
           "torch.optim.AdamW decouples weight_decay=0.01 from the adaptive normalizer.",
@@ -2229,7 +2231,7 @@
             "    eq.weight[:] = l2.weight @ l1.weight\n" +
             "    eq.bias[:] = l2.weight @ l1.bias + l2.bias\n" +
             "x = torch.randn(3, 6)\n" +
-            "diff = ((l2(l1(x)) - eq(x)) ** 2).mean().item()\n" +
+            "diff = ((l2(l1(x)) - eq(x)) ** 2).max().item()\n" +
             "print('Max sq diff:', round(diff, 10))"
         },
         {

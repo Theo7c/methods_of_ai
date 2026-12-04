@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import builtins
+from collections import namedtuple
 import contextlib
 import numpy as np
+
+_MaxMinResult = namedtuple("MaxMinResult", ["values", "indices"])
 
 bool = np.bool_
 float32 = np.float32
@@ -306,7 +309,7 @@ class Tensor:
             n = self._data.size if dim is None else int(np.prod([orig_shape[a] for a in ((dim,) if isinstance(dim, int) else dim)]))
             def _bw():
                 if self.requires_grad and out.grad is not None:
-                    g = out.grad._data / max(1, n)
+                    g = out.grad._data / builtins.max(1, n)
                     if not keepdim and dim is not None:
                         axes = (dim,) if isinstance(dim, int) else tuple(dim)
                         for ax in sorted(a % len(orig_shape) for a in axes):
@@ -332,6 +335,85 @@ class Tensor:
                     self._accum_grad(_unbroadcast(np.where(m, 0.0, out.grad._data), orig_shape))
             out._backward = _bw
         return out
+
+    def tolist(self):
+        return self._data.tolist()
+
+    def __array__(self, dtype=None, copy=None):
+        arr = self._data if dtype is None else self._data.astype(dtype)
+        return arr.copy() if copy else arr
+
+    def __bool__(self) -> builtins.bool:
+        if self._data.size == 1:
+            return builtins.bool(self._data.item())
+        raise RuntimeError("Boolean value of Tensor with more than one value is ambiguous")
+
+    def clone(self) -> "Tensor":
+        out = Tensor(self._data.copy(), device=self._device, requires_grad=self.requires_grad and _GRAD_ENABLED, _children=(self,))
+        if out.requires_grad:
+            def _bw():
+                if self.requires_grad and out.grad is not None:
+                    self._accum_grad(out.grad._data.copy())
+            out._backward = _bw
+        return out
+
+    def sin(self) -> "Tensor":
+        return sin(self)
+
+    def cos(self) -> "Tensor":
+        return cos(self)
+
+    def tanh(self) -> "Tensor":
+        return tanh(self)
+
+    def pow(self, exponent) -> "Tensor":
+        return self ** exponent
+
+    def clamp(self, min=None, max=None) -> "Tensor":
+        return clamp(self, min=min, max=max)
+
+    def clamp_(self, min=None, max=None) -> "Tensor":
+        min_v = min._data if isinstance(min, Tensor) else min
+        max_v = max._data if isinstance(max, Tensor) else max
+        np.clip(self._data, min_v, max_v, out=self._data)
+        return self
+
+    def max(self, dim=None, keepdim: builtins.bool = False):
+        if dim is None:
+            arr = self._data.max()
+            out = Tensor(arr, device=self._device, requires_grad=self.requires_grad and _GRAD_ENABLED, _children=(self,))
+            if out.requires_grad:
+                orig_shape = self._data.shape
+                mask = (self._data == arr).astype(np.float32)
+                mask = mask / builtins.max(1.0, float(mask.sum()))
+                def _bw():
+                    if self.requires_grad and out.grad is not None:
+                        self._accum_grad(mask * out.grad._data)
+                out._backward = _bw
+            return out
+        vals = np.max(self._data, axis=dim, keepdims=keepdim)
+        idxs = np.argmax(self._data, axis=dim)
+        if keepdim:
+            idxs = np.expand_dims(idxs, axis=dim)
+        return _MaxMinResult(Tensor(vals, device=self._device), Tensor(idxs, dtype=np.int64, device=self._device))
+
+    def min(self, dim=None, keepdim: builtins.bool = False):
+        if dim is None:
+            arr = self._data.min()
+            out = Tensor(arr, device=self._device, requires_grad=self.requires_grad and _GRAD_ENABLED, _children=(self,))
+            if out.requires_grad:
+                mask = (self._data == arr).astype(np.float32)
+                mask = mask / builtins.max(1.0, float(mask.sum()))
+                def _bw():
+                    if self.requires_grad and out.grad is not None:
+                        self._accum_grad(mask * out.grad._data)
+                out._backward = _bw
+            return out
+        vals = np.min(self._data, axis=dim, keepdims=keepdim)
+        idxs = np.argmin(self._data, axis=dim)
+        if keepdim:
+            idxs = np.expand_dims(idxs, axis=dim)
+        return _MaxMinResult(Tensor(vals, device=self._device), Tensor(idxs, dtype=np.int64, device=self._device))
 
     def zero_(self) -> "Tensor":
         self._data.fill(0)
@@ -668,6 +750,59 @@ def abs(input: Tensor) -> Tensor:
         def _bw():
             if input.requires_grad and out.grad is not None:
                 input._accum_grad(out.grad._data * np.sign(input._data))
+        out._backward = _bw
+    return out
+
+
+def sum(input: Tensor, dim=None, keepdim: builtins.bool = False) -> Tensor:
+    return input.sum(dim=dim, keepdim=keepdim)
+
+
+def mean(input: Tensor, dim=None, keepdim: builtins.bool = False) -> Tensor:
+    return input.mean(dim=dim, keepdim=keepdim)
+
+
+def max(input: Tensor, dim=None, keepdim: builtins.bool = False):
+    return input.max(dim=dim, keepdim=keepdim)
+
+
+def min(input: Tensor, dim=None, keepdim: builtins.bool = False):
+    return input.min(dim=dim, keepdim=keepdim)
+
+
+def pow(input: Tensor, exponent) -> Tensor:
+    return input ** exponent
+
+
+def sin(input: Tensor) -> Tensor:
+    val = np.sin(input._data)
+    out = Tensor(val, device=input._device, requires_grad=input.requires_grad and _GRAD_ENABLED, _children=(input,))
+    if out.requires_grad:
+        def _bw():
+            if input.requires_grad and out.grad is not None:
+                input._accum_grad(out.grad._data * np.cos(input._data))
+        out._backward = _bw
+    return out
+
+
+def cos(input: Tensor) -> Tensor:
+    val = np.cos(input._data)
+    out = Tensor(val, device=input._device, requires_grad=input.requires_grad and _GRAD_ENABLED, _children=(input,))
+    if out.requires_grad:
+        def _bw():
+            if input.requires_grad and out.grad is not None:
+                input._accum_grad(out.grad._data * (-np.sin(input._data)))
+        out._backward = _bw
+    return out
+
+
+def tanh(input: Tensor) -> Tensor:
+    val = np.tanh(input._data)
+    out = Tensor(val, device=input._device, requires_grad=input.requires_grad and _GRAD_ENABLED, _children=(input,))
+    if out.requires_grad:
+        def _bw():
+            if input.requires_grad and out.grad is not None:
+                input._accum_grad(out.grad._data * (1.0 - val ** 2))
         out._backward = _bw
     return out
 

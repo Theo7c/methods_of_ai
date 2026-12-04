@@ -554,7 +554,7 @@
     var goalsHtml = (dayObj.learningGoals || []).map(function (g) {
       return '<li>' + mdInline(g) + '</li>';
     }).join('');
-    var resHtml = (dayObj.resources || []).map(function (r) {
+    var resHtml = (dayObj.resources || []).map(function (r, rIdx) {
       var resolvedCourseMat = resolveCourseMaterialResource(r.path, r.label);
       if (resolvedCourseMat) {
         if (resolvedCourseMat.url) {
@@ -568,7 +568,7 @@
         return '<button type="button" class="resource-chip resource-md-btn" data-path="' + escapeHtml(r.path) + '" data-label="' + escapeHtml(r.label) + '">📖 ' + escapeHtml(r.label) + '</button>';
       }
       if (isNb) {
-        return '<button type="button" class="resource-chip resource-nb-btn" data-path="' + escapeHtml(r.path) + '" data-label="' + escapeHtml(r.label) + '">💻 ' + escapeHtml(r.label) + ' (Run)</button>';
+        return '<button type="button" class="resource-chip resource-nb-btn" data-path="' + escapeHtml(r.path) + '" data-label="' + escapeHtml(r.label) + '" data-res-idx="' + rIdx + '">💻 ' + escapeHtml(r.label) + ' (Run)</button>';
       }
       return '<a class="resource-chip" href="' + escapeHtml(r.path) + '" target="_blank" rel="noopener">📎 ' + escapeHtml(r.label) + ' ↗</a>';
     }).join('');
@@ -588,7 +588,12 @@
     });
     metaCard.querySelectorAll('.resource-nb-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        openNotebookDoc(btn.dataset.path, btn.dataset.label, dayObj.day);
+        var resObj = (dayObj.resources || [])[Number(btn.dataset.resIdx)] || {};
+        openNotebookDoc(btn.dataset.path, btn.dataset.label, dayObj.day, {
+          cellRange: resObj.cellRange || null,
+          setupCells: resObj.setupCells || null,
+          scopeNote: resObj.scopeNote || null
+        });
       });
     });
     metaCard.querySelectorAll('.resource-locked-chip').forEach(function (btn) {
@@ -1305,13 +1310,42 @@
       });
   }
 
-  function openNotebookDoc(path, label, returnDay) {
+  function openNotebookDoc(path, label, returnDay, opts) {
+    opts = opts || {};
     appState.markdownDoc = {
       path: path,
       label: label || path,
-      returnDay: returnDay || appState.currentDay || 1
+      returnDay: returnDay || appState.currentDay || 1,
+      cellRange: opts.cellRange || null,
+      setupCells: opts.setupCells || null,
+      scopeNote: opts.scopeNote || null
     };
     navigateTo('notebook');
+  }
+
+  function isNotebookAnswerCell(cell, src) {
+    if (!cell) return false;
+    if (cell.metadata && cell.metadata.cellView === 'form') return true;
+    var firstLine = String(src || '').trim().split(/\r?\n/)[0] || '';
+    return /^#\s*@title\b/i.test(firstLine);
+  }
+
+  function extractNotebookAnswerTitle(src) {
+    var firstLine = String(src || '').trim().split(/\r?\n/)[0] || '';
+    var title = firstLine
+      .replace(/^#\s*@title\s*/i, '')
+      .replace(/\(\s*click\b[^)]*\)/ig, '')
+      .replace(/:\s*$/, '')
+      .trim();
+    return title || 'Answer';
+  }
+
+  function getNotebookCellHints(docPath, cellIdx) {
+    var clean = String(docPath || '').split(/[?#]/)[0];
+    var parts = clean.split(/[\\/]/);
+    var basename = parts[parts.length - 1] || '';
+    var nbMap = global.NOTEBOOK_HINTS && global.NOTEBOOK_HINTS[basename];
+    return (nbMap && nbMap[cellIdx]) || [];
   }
 
   function renderNotebookView(main) {
@@ -1377,25 +1411,162 @@
         var cells = nb.cells || [];
         var codeCounter = 0;
 
-        cells.forEach(function (c) {
+        function renderCellInto(targetEl, c, cellIdx, pushToRunAll) {
           var src = Array.isArray(c.source) ? c.source.join('') : String(c.source || '');
           if (!src.trim()) return;
           if (c.cell_type === 'markdown') {
+            if (/^#{1,4}\s*answer\s*$/i.test(src.trim()) && cellIdx + 1 < cells.length) {
+              var nextCell = cells[cellIdx + 1];
+              var nextSrc = Array.isArray(nextCell.source) ? nextCell.source.join('') : String(nextCell.source || '');
+              if (nextCell.cell_type === 'code' && isNotebookAnswerCell(nextCell, nextSrc)) {
+                return;
+              }
+            }
             var mdCard = document.createElement('div');
             mdCard.className = 'card section-body md-reader';
             mdCard.innerHTML = mdBlock(src);
-            container.appendChild(mdCard);
+            targetEl.appendChild(mdCard);
           } else if (c.cell_type === 'code' && global.StudyRunner) {
-            codeCounter += 1;
-            var widget = global.StudyRunner.createCell({
+            if (!isNotebookAnswerCell(c, src)) {
+              codeCounter += 1;
+              var widget = global.StudyRunner.createCell({
+                code: src,
+                sessionId: doc.path,
+                label: 'In [' + codeCounter + ']'
+              });
+              if (pushToRunAll) cellWidgets.push(widget);
+              targetEl.appendChild(widget);
+              return;
+            }
+
+            var answerTitle = extractNotebookAnswerTitle(src);
+            var hints = getNotebookCellHints(doc.path, cellIdx);
+            var answerCard = document.createElement('div');
+            answerCard.className = 'card nb-answer-card';
+
+            var header = document.createElement('div');
+            header.className = 'nb-answer-header';
+            header.innerHTML =
+              '<div class="nb-answer-meta">' +
+              '  <span class="badge badge-warning">🔒 ' + escapeHtml(answerTitle) + '</span>' +
+              '  <span class="nb-answer-status">Hidden — try the cell above first</span>' +
+              '</div>' +
+              '<div class="nb-answer-actions">' +
+              (hints.length ? '<button type="button" class="btn btn-sm nb-hint-btn">💡 Show Hint (1/' + hints.length + ')</button>' : '') +
+              '  <button type="button" class="btn btn-sm nb-toggle-answer-btn">👁 Show Answer</button>' +
+              '</div>';
+            answerCard.appendChild(header);
+
+            var hintsBox = document.createElement('div');
+            hintsBox.className = 'nb-hints-box hidden';
+            answerCard.appendChild(hintsBox);
+
+            var answerBody = document.createElement('div');
+            answerBody.className = 'nb-answer-body hidden';
+            var answerWidget = global.StudyRunner.createCell({
               code: src,
               sessionId: doc.path,
-              label: 'In [' + codeCounter + ']'
+              label: answerTitle
             });
-            cellWidgets.push(widget);
-            container.appendChild(widget);
+            answerBody.appendChild(answerWidget);
+            answerCard.appendChild(answerBody);
+
+            var hintIdx = 0;
+            var hintBtn = header.querySelector('.nb-hint-btn');
+            if (hintBtn) {
+              hintBtn.addEventListener('click', function () {
+                if (hintIdx >= hints.length) return;
+                hintsBox.classList.remove('hidden');
+                var hEl = document.createElement('div');
+                hEl.className = 'nb-hint-item';
+                hEl.innerHTML = '<strong>Hint ' + (hintIdx + 1) + ':</strong> ' + mdInline(hints[hintIdx]);
+                hintsBox.appendChild(hEl);
+                if (global.StudyQuiz) global.StudyQuiz.renderMath(hEl);
+                hintIdx += 1;
+                if (hintIdx < hints.length) {
+                  hintBtn.textContent = '💡 Next Hint (' + (hintIdx + 1) + '/' + hints.length + ')';
+                } else {
+                  hintBtn.textContent = 'All Hints Shown';
+                  hintBtn.disabled = true;
+                }
+              });
+            }
+
+            var toggleBtn = header.querySelector('.nb-toggle-answer-btn');
+            var statusEl = header.querySelector('.nb-answer-status');
+            toggleBtn.addEventListener('click', function () {
+              var isHidden = answerBody.classList.toggle('hidden');
+              if (isHidden) {
+                toggleBtn.textContent = '👁 Show Answer';
+                statusEl.textContent = 'Hidden — try the cell above first';
+              } else {
+                toggleBtn.textContent = '🙈 Hide Answer';
+                statusEl.textContent = 'Answer revealed — you can still run or copy it below';
+                var ta = answerWidget.querySelector('.code-editor');
+                if (ta) ta.dispatchEvent(new Event('input'));
+              }
+            });
+
+            targetEl.appendChild(answerCard);
           }
-        });
+        }
+
+        if (doc.scopeNote) {
+          var scopeBanner = document.createElement('div');
+          scopeBanner.className = 'callout callout-info nb-scope-banner';
+          scopeBanner.innerHTML = mdInline(doc.scopeNote);
+          container.appendChild(scopeBanner);
+        }
+
+        if (Array.isArray(doc.setupCells) && doc.setupCells.length && global.StudyRunner) {
+          var setupDetails = document.createElement('details');
+          setupDetails.className = 'card nb-scope-details';
+          setupDetails.open = true;
+          setupDetails.innerHTML =
+            '<summary class="nb-scope-summary">📦 Prerequisite Setup (run before exercises below)</summary>' +
+            '<div class="nb-scope-body"></div>';
+          var setupBody = setupDetails.querySelector('.nb-scope-body');
+          doc.setupCells.forEach(function (sIdx) {
+            var sc = cells[sIdx];
+            if (!sc || sc.cell_type !== 'code') return;
+            var sSrc = Array.isArray(sc.source) ? sc.source.join('') : String(sc.source || '');
+            if (!sSrc.trim()) return;
+            var setupWidget = global.StudyRunner.createCell({
+              code: sSrc,
+              sessionId: doc.path,
+              label: 'Setup [cell ' + sIdx + ']'
+            });
+            cellWidgets.push(setupWidget);
+            setupBody.appendChild(setupWidget);
+          });
+          container.appendChild(setupDetails);
+        }
+
+        var startIdx = Array.isArray(doc.cellRange) ? Math.max(0, doc.cellRange[0]) : 0;
+        var endIdx = Array.isArray(doc.cellRange) ? Math.min(cells.length - 1, doc.cellRange[1]) : cells.length - 1;
+        for (var ci = startIdx; ci <= endIdx; ci++) {
+          renderCellInto(container, cells[ci], ci, true);
+        }
+
+        if (Array.isArray(doc.cellRange) && endIdx < cells.length - 1) {
+          var laterDetails = document.createElement('details');
+          laterDetails.className = 'card nb-scope-details';
+          laterDetails.innerHTML =
+            '<summary class="nb-scope-summary">⏭ Later topic in this notebook (covered on Day 3 — click to preview)</summary>' +
+            '<div class="nb-scope-body"></div>';
+          var laterBody = laterDetails.querySelector('.nb-scope-body');
+          for (var li = endIdx + 1; li < cells.length; li++) {
+            renderCellInto(laterBody, cells[li], li, false);
+          }
+          laterDetails.addEventListener('toggle', function () {
+            if (laterDetails.open) {
+              laterBody.querySelectorAll('.code-editor').forEach(function (ta) {
+                if (!ta.closest('.hidden')) ta.dispatchEvent(new Event('input'));
+              });
+            }
+          });
+          container.appendChild(laterDetails);
+        }
 
         if (global.StudyQuiz) global.StudyQuiz.renderMath(container);
       })
