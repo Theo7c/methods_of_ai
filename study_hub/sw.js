@@ -1,5 +1,5 @@
 /* SEMT20003 Study Hub — Service Worker (subpath-safe, network-first) */
-var CACHE_VERSION = 'semt20003-study-hub-v1';
+var CACHE_VERSION = 'semt20003-study-hub-v2';
 var CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,9 @@ var CORE_ASSETS = [
   './icons/icon.svg',
   './data/days_1_to_5.js',
   './data/days_6_to_10.js',
+  './data/tldr_1_to_5.js',
+  './data/tldr_6_to_8.js',
+  './data/day_plans.js',
   './js/markdown.js',
   './js/runner.js',
   './js/storage.js',

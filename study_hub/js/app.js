@@ -352,6 +352,28 @@
     }
   }
 
+  function jumpToDayTarget(dayNum, tab, targetId) {
+    appState.view = 'day';
+    appState.currentDay = Number(dayNum);
+    appState.currentTab = tab || 'notes';
+    renderCurrentView();
+    updateChromeStats();
+    if (targetId) {
+      setTimeout(function () {
+        var target = document.getElementById(targetId);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          target.classList.remove('jump-flash');
+          void target.offsetWidth;
+          target.classList.add('jump-flash');
+          setTimeout(function () { target.classList.remove('jump-flash'); }, 1600);
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   /* ========================================================================
      View 1: Overview / 10-Day Roadmap
      ======================================================================== */
@@ -574,6 +596,114 @@
     });
     main.appendChild(metaCard);
 
+    // Day-specific Recommended Study Order Guide
+    var dayPlan = global.DAY_STUDY_PLANS && global.DAY_STUDY_PLANS[dayObj.day];
+    if (dayPlan && Array.isArray(dayPlan.steps) && dayPlan.steps.length) {
+      var planCard = document.createElement('details');
+      planCard.className = 'card day-plan-card';
+      planCard.open = true;
+
+      var checkedCount = dayPlan.steps.filter(function (st) {
+        return global.StudyStorage.isPlanStepChecked(st.id);
+      }).length;
+
+      var phaseClass = function (p) {
+        var k = String(p || '').toLowerCase();
+        if (k.indexOf('watch') !== -1) return 'phase-watch';
+        if (k.indexOf('read') !== -1) return 'phase-read';
+        if (k.indexOf('lab') !== -1) return 'phase-lab';
+        if (k.indexOf('practice') !== -1) return 'phase-practice';
+        if (k.indexOf('warm') !== -1) return 'phase-warmup';
+        return 'phase-wrapup';
+      };
+
+      var summaryEl = document.createElement('summary');
+      summaryEl.className = 'day-plan-summary';
+      summaryEl.innerHTML =
+        '<div class="day-plan-summary-left">' +
+        '  <span class="day-plan-title">🧭 How to Approach Day ' + dayObj.day + ' (Recommended Order)</span>' +
+        '</div>' +
+        '<div class="day-plan-summary-right">' +
+        (dayPlan.totalTime ? '<span class="badge">' + escapeHtml(dayPlan.totalTime) + '</span>' : '') +
+        '  <span class="badge badge-accent day-plan-count">' + checkedCount + '/' + dayPlan.steps.length + ' done</span>' +
+        '</div>';
+      planCard.appendChild(summaryEl);
+
+      var bodyDiv = document.createElement('div');
+      bodyDiv.className = 'day-plan-body';
+      if (dayPlan.strategy) {
+        var stratP = document.createElement('p');
+        stratP.className = 'day-plan-strategy';
+        stratP.innerHTML = mdInline(dayPlan.strategy);
+        bodyDiv.appendChild(stratP);
+      }
+
+      var listOl = document.createElement('ol');
+      listOl.className = 'day-plan-list';
+
+      dayPlan.steps.forEach(function (st, sIdx) {
+        var isDone = global.StudyStorage.isPlanStepChecked(st.id);
+        var li = document.createElement('li');
+        li.className = 'day-plan-step' + (isDone ? ' done' : '');
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'day-plan-checkbox';
+        cb.checked = isDone;
+        cb.setAttribute('aria-label', 'Mark step ' + (sIdx + 1) + ' done');
+
+        var numSpan = document.createElement('span');
+        numSpan.className = 'day-plan-num';
+        numSpan.textContent = String(sIdx + 1);
+
+        var contentDiv = document.createElement('div');
+        contentDiv.className = 'day-plan-step-content';
+        contentDiv.innerHTML =
+          '<div class="day-plan-step-top">' +
+          '  <span class="badge ' + phaseClass(st.phase) + '">' + escapeHtml(st.phase || 'Step') + '</span>' +
+          (st.optional ? '<span class="badge badge-warning">Optional</span>' : '') +
+          (st.time ? '<span class="day-plan-time">' + escapeHtml(st.time) + '</span>' : '') +
+          '</div>' +
+          '<div class="day-plan-step-title">' + mdInline(st.title || '') + '</div>' +
+          (st.detail ? '<div class="day-plan-step-detail">' + mdInline(st.detail) + '</div>' : '');
+
+        cb.addEventListener('change', function () {
+          var nowChecked = global.StudyStorage.togglePlanStep(st.id);
+          li.classList.toggle('done', nowChecked);
+          var newCount = dayPlan.steps.filter(function (x) {
+            return global.StudyStorage.isPlanStepChecked(x.id);
+          }).length;
+          var badgeEl = summaryEl.querySelector('.day-plan-count');
+          if (badgeEl) badgeEl.textContent = newCount + '/' + dayPlan.steps.length + ' done';
+        });
+
+        li.appendChild(cb);
+        li.appendChild(numSpan);
+        li.appendChild(contentDiv);
+
+        if (st.action && st.action.label) {
+          var actBtn = document.createElement('button');
+          actBtn.type = 'button';
+          actBtn.className = 'btn btn-sm day-plan-jump-btn';
+          actBtn.textContent = st.action.label;
+          actBtn.addEventListener('click', function () {
+            if (st.action.type === 'view' && st.action.view) {
+              navigateTo(st.action.view);
+            } else if (st.action.type === 'day-tab') {
+              jumpToDayTarget(dayObj.day, st.action.tab || 'notes', st.action.targetId || null);
+            }
+          });
+          li.appendChild(actBtn);
+        }
+
+        listOl.appendChild(li);
+      });
+
+      bodyDiv.appendChild(listOl);
+      planCard.appendChild(bodyDiv);
+      main.appendChild(planCard);
+    }
+
     // Tabs
     var tabsBar = document.createElement('div');
     tabsBar.className = 'day-tabs';
@@ -664,9 +794,10 @@
     } else if (appState.currentTab === 'videos') {
       var vGrid = document.createElement('div');
       vGrid.className = 'video-grid';
-      (dayObj.videos || []).forEach(function (v) {
+      (dayObj.videos || []).forEach(function (v, vIdx) {
         var card = document.createElement('div');
         card.className = 'card';
+        card.id = 'video-card-' + vIdx;
         var ytUrl = 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.youtubeId || '');
         var embedUrl = 'https://www.youtube.com/embed/' + encodeURIComponent(v.youtubeId || '');
         card.innerHTML =
@@ -684,12 +815,14 @@
     } else if (appState.currentTab === 'lab') {
       if (dayObj.visualizer && global.StudyVisualizers) {
         var vizHost = document.createElement('div');
+        vizHost.id = 'lab-visualizer';
         tabBody.appendChild(vizHost);
         global.StudyVisualizers.render(dayObj.visualizer, vizHost, dayObj.day, updateChromeStats);
       }
-      (dayObj.codeExamples || []).forEach(function (ex) {
+      (dayObj.codeExamples || []).forEach(function (ex, exIdx) {
         var card = document.createElement('div');
         card.className = 'card';
+        card.id = 'code-ex-' + exIdx;
         card.innerHTML =
           '<div class="card-header"><h3 class="card-title">' + escapeHtml(ex.title) + '</h3>' +
           (ex.badge ? '<span class="badge badge-purple">' + escapeHtml(ex.badge) + '</span>' : '') + '</div>' +

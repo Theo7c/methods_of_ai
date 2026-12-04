@@ -39,6 +39,7 @@
       itemStatus: {},
       studyDates: [],
       a4Checked: {},
+      planChecked: {},
       theme: 'dark',
       examDate: null,
       srs: {},
@@ -56,6 +57,7 @@
       itemStatus: raw.itemStatus && typeof raw.itemStatus === 'object' ? raw.itemStatus : {},
       studyDates: Array.isArray(raw.studyDates) ? raw.studyDates : [],
       a4Checked: raw.a4Checked && typeof raw.a4Checked === 'object' ? raw.a4Checked : {},
+      planChecked: raw.planChecked && typeof raw.planChecked === 'object' ? raw.planChecked : {},
       theme: raw.theme === 'light' ? 'light' : 'dark',
       examDate: isValidISODate(raw.examDate) ? raw.examDate : null,
       srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
@@ -534,6 +536,10 @@
       if (inc.a4Checked[k]) state.a4Checked[k] = true;
     });
 
+    Object.keys(inc.planChecked || {}).forEach(function (k) {
+      if (inc.planChecked[k]) state.planChecked[k] = true;
+    });
+
     mergeTimestampedMap(state.itemStatus, inc.itemStatus, 'lastTimestamp');
     mergeTimestampedMap(state.srs, inc.srs, 'lastReviewed');
     mergeTimestampedMap(state.flashcards, inc.flashcards, 'lastReviewed');
@@ -550,6 +556,21 @@
     };
   }
 
+  function isPlanStepChecked(stepId) {
+    return Boolean(state.planChecked && state.planChecked[stepId]);
+  }
+
+  function togglePlanStep(stepId) {
+    if (!state.planChecked) state.planChecked = {};
+    if (state.planChecked[stepId]) {
+      delete state.planChecked[stepId];
+    } else {
+      state.planChecked[stepId] = true;
+    }
+    save();
+    return Boolean(state.planChecked[stepId]);
+  }
+
   global.StudyStorage = {
     STORAGE_KEY: STORAGE_KEY,
     SRS_INTERVALS: SRS_INTERVALS,
@@ -562,6 +583,8 @@
     isDayComplete: isDayComplete,
     toggleA4Item: toggleA4Item,
     isA4Checked: isA4Checked,
+    isPlanStepChecked: isPlanStepChecked,
+    togglePlanStep: togglePlanStep,
     getTheme: getTheme,
     setTheme: setTheme,
     getExamDate: getExamDate,
