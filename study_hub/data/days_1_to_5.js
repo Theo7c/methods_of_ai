@@ -48,7 +48,7 @@
             topic: "Minimization",
             prompt: "Find the value of $a$ that minimizes $\\mathcal{L}(a) = 3a^2 - 12a + 7$. (Enter a number)",
             acceptedAnswers: ["2", "2.0", "a=2", "a = 2"],
-            placeholder: "e.g. 2",
+            placeholder: "Enter a number",
             hint: "Compute $\\frac{d\\mathcal{L}}{da} = 6a - 12$ and set it equal to $0$.",
             explanation: "$\\frac{d\\mathcal{L}}{da} = 6a - 12 = 0 \\implies 6a = 12 \\implies a = 2$."
           },
@@ -100,7 +100,7 @@
             topic: "Dot Product",
             prompt: "Compute the inner product $\\langle \\mathbf{x}, \\mathbf{w} \\rangle$ for $\\mathbf{x} = (2, -1, 3)^T$ and $\\mathbf{w} = (4, 5, -2)^T$.",
             acceptedAnswers: ["-3", "-3.0"],
-            placeholder: "e.g. -3",
+            placeholder: "Enter a number",
             hint: "Multiply elementwise and sum: $2(4) + (-1)(5) + 3(-2)$.",
             explanation: "$\\langle \\mathbf{x}, \\mathbf{w} \\rangle = 8 - 5 - 6 = -3$."
           }
@@ -122,7 +122,7 @@
             topic: "1D Linear Predictor",
             prompt: "For data $(x_1, y_1)=(1, 3)$ and $(x_2, y_2)=(2, 5)$, compute the optimal slope $w_1^* = \\frac{\\langle \\mathbf{y}, \\mathbf{x}\\rangle}{\\langle \\mathbf{x}, \\mathbf{x}\\rangle}$ for $\\hat{y}(x) = w_1 x$.",
             acceptedAnswers: ["2.6", "13/5"],
-            placeholder: "e.g. 2.6",
+            placeholder: "Enter a decimal or fraction",
             hint: "$\\langle \\mathbf{y}, \\mathbf{x}\\rangle = 3(1) + 5(2) = 13$, and $\\langle \\mathbf{x}, \\mathbf{x}\\rangle = 1^2 + 2^2 = 5$.",
             explanation: "$w_1^* = \\frac{1\\cdot 3 + 2\\cdot 5}{1^2 + 2^2} = \\frac{13}{5} = 2.6$."
           }
@@ -466,7 +466,7 @@
             topic: "Bernoulli MLE",
             prompt: "You observe $N=8$ independent coin tosses with $6$ heads ($y_i=1$) and $2$ tails ($y_i=0$). What is the MLE estimate $p^*$?",
             acceptedAnswers: ["0.75", "3/4", "6/8"],
-            placeholder: "e.g. 0.75",
+            placeholder: "Enter a decimal or fraction",
             hint: "$p^* = \\frac{1}{N}\\sum_{i=1}^N y_i$.",
             explanation: "$p^* = \\frac{6}{8} = 0.75$."
           }
@@ -488,7 +488,7 @@
             topic: "Sigmoid Derivative",
             prompt: "What is the exact value of $\\sigma'(0) = \\sigma(0)\\sigma(-0)$?",
             acceptedAnswers: ["0.25", "1/4", ".25"],
-            placeholder: "e.g. 0.25",
+            placeholder: "Enter a decimal or fraction",
             hint: "$\\sigma(0) = \\frac{1}{1+e^0} = 0.5$.",
             explanation: "$\\sigma'(0) = 0.5 \\times 0.5 = 0.25$, which is the maximum possible slope of the sigmoid."
           },
@@ -817,7 +817,7 @@
             topic: "Gradient Descent Step",
             prompt: "For $\\mathcal{L}(w) = w^2 - 6w + 9$ starting at $w_0 = 1$ with $\\eta = 0.25$, compute $w_1$.",
             acceptedAnswers: ["2", "2.0"],
-            placeholder: "e.g. 2",
+            placeholder: "Enter a number",
             hint: "$\\frac{d\\mathcal{L}}{dw} = 2w - 6$. At $w_0=1$, gradient is $-4$.",
             explanation: "$w_1 = 1 - 0.25(2(1) - 6) = 1 - 0.25(-4) = 2$."
           }
@@ -837,7 +837,7 @@
             topic: "1-Step Learning Rate",
             prompt: "For $\\mathbf{x} = (1, 2, 2)^T$, what exact learning rate $\\eta$ makes 1D linear regression GD converge in a SINGLE step?",
             acceptedAnswers: ["1/18", "0.0556", "0.0555"],
-            placeholder: "e.g. 1/18",
+            placeholder: "Enter a fraction or decimal",
             hint: "$\\langle \\mathbf{x}, \\mathbf{x}\\rangle = 1^2 + 2^2 + 2^2 = 9$, and $\\eta = \\frac{1}{2\\langle \\mathbf{x}, \\mathbf{x}\\rangle}$.",
             explanation: "$\\langle \\mathbf{x}, \\mathbf{x}\\rangle = 9$, so $\\eta = \\frac{1}{2\\cdot 9} = \\frac{1}{18}$."
           },
@@ -899,7 +899,7 @@
             topic: "Scalar Backprop",
             prompt: "For $z = w x + b$ and $\\mathcal{L} = z^2$, given $x = 2, w = 3, b = -1$, compute $\\frac{\\partial \\mathcal{L}}{\\partial w}$.",
             acceptedAnswers: ["20", "20.0"],
-            placeholder: "e.g. 20",
+            placeholder: "Enter a number",
             hint: "$z = 3(2) - 1 = 5$, upstream $\\frac{\\partial \\mathcal{L}}{\\partial z} = 2z = 10$, local $\\frac{\\partial z}{\\partial w} = x = 2$.",
             explanation: "$z = 5 \\implies \\frac{\\partial \\mathcal{L}}{\\partial z} = 10 \\implies \\frac{\\partial \\mathcal{L}}{\\partial w} = 10 \\cdot 2 = 20$."
           }
@@ -946,7 +946,7 @@
             topic: "Autograd Accumulation",
             prompt: "If `x = t.tensor([3.0], requires_grad=True)` and you run `(x**2).backward()` TWICE without zeroing `x.grad`, what is `x.grad.item()`?",
             acceptedAnswers: ["12", "12.0"],
-            placeholder: "e.g. 12",
+            placeholder: "Enter a number",
             hint: "Each `.backward()` adds $2x = 6$ to `x.grad`.",
             explanation: "First backward sets `x.grad = 6.0`; second backward accumulates `+6.0`, giving `12.0`."
           }
@@ -1197,7 +1197,7 @@
             topic: "Python Binding",
             prompt: "What is printed by: `x = 10; y = x; x = 5; print(y)`?",
             acceptedAnswers: ["10"],
-            placeholder: "e.g. 10",
+            placeholder: "Enter an integer",
             hint: "Rebinding `x` to `5` does not change what `y` is bound to.",
             explanation: "`y` was bound to the integer object `10`; rebinding `x = 5` leaves `y` as `10`."
           }
@@ -1553,7 +1553,7 @@
             topic: "ReLU Linear Regions",
             prompt: "For $y(x) = 2 + 3\\,\\text{ReLU}(x - 1) - 5\\,\\text{ReLU}(2x - 6)$, what is the slope $\\frac{dy}{dx}$ for $x > 3$?",
             acceptedAnswers: ["-7", "-7.0"],
-            placeholder: "e.g. -7",
+            placeholder: "Enter a number",
             hint: "For $x > 3$, both units are active. Slope is $3(1) + (-5)(2)$.",
             explanation: "Both units are active for $x > 3$: $\\frac{dy}{dx} = 3 \\cdot 1 + (-5) \\cdot 2 = 3 - 10 = -7$."
           }
@@ -1590,7 +1590,7 @@
             topic: "Linear Regions",
             prompt: "At most how many piecewise-linear regions can a 1D shallow ReLU network with $H = 5$ hidden units create?",
             acceptedAnswers: ["6", "6.0"],
-            placeholder: "e.g. 6",
+            placeholder: "Enter an integer",
             hint: "$H$ joints split a 1D line into at most $H + 1$ segments.",
             explanation: "$5$ hidden units create at most $5$ joints, which divide $\\mathbb{R}$ into at most $5 + 1 = 6$ linear regions."
           }
@@ -1612,7 +1612,7 @@
             topic: "Parameter Counting",
             prompt: "How many total trainable parameters (weights + biases) are in a fully-connected network with $D_0=4, D_1=6, D_2=3, D_3=5$ (Ex 5.10)?",
             acceptedAnswers: ["71", "71.0"],
-            placeholder: "e.g. 71",
+            placeholder: "Enter an integer",
             hint: "$(4\\times 6 + 6) + (6\\times 3 + 3) + (3\\times 5 + 5)$.",
             explanation: "$(24+6) + (18+3) + (15+5) = 30 + 21 + 20 = 71$ parameters."
           }

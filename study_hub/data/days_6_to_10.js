@@ -153,7 +153,7 @@
             topic: "Momentum Equivalence",
             prompt: "In PyTorch traditional momentum with $\\mu = 0.9$ and $\\eta_{\\text{trad}} = 0.02$, what is the equivalent EMA learning rate $\\eta_{\\text{avg}}$?",
             acceptedAnswers: ["0.2", "0.20", ".2"],
-            placeholder: "e.g. 0.2",
+            placeholder: "Enter a decimal",
             hint: "Use $\\eta_{\\text{avg}} = \\frac{1}{1 - \\beta_1}\\eta_{\\text{trad}}$ with $\\beta_1 = \\mu = 0.9$.",
             explanation: "$\\eta_{\\text{avg}} = \\frac{0.02}{1 - 0.9} = \\frac{0.02}{0.1} = 0.2$."
           },
@@ -267,7 +267,7 @@
             topic: "Bias Correction Factor",
             prompt: "For $\\beta_1 = 0.8$, what is the bias correction multiplier $c_2 = \\frac{1}{1 - \\beta_1^2}$ at the second update? (Enter as decimal or fraction)",
             acceptedAnswers: ["25/9", "2.78", "2.778", "1/(1-0.64)", "1/0.36"],
-            placeholder: "e.g. 25/9 or 2.78",
+            placeholder: "Enter a fraction or decimal",
             hint: "Compute $1 - 0.8^2 = 1 - 0.64 = 0.36$, then invert.",
             explanation: "$1 - 0.8^2 = 0.36 = 9/25$, so $c_2 = 1/0.36 = 25/9 \\approx 2.778$."
           }
@@ -736,7 +736,7 @@
             topic: "Bias-Variance Calculation",
             prompt: "If $\\text{Variance} = 0.12$, $\\text{Bias}^2 = 0.08$, and $\\sigma^2 = 0.30$, what is the expected test MSE?",
             acceptedAnswers: ["0.5", "0.50", ".5"],
-            placeholder: "e.g. 0.50",
+            placeholder: "Enter a decimal",
             hint: "Sum Variance + Bias^2 + Noise.",
             explanation: "$0.12 + 0.08 + 0.30 = 0.50$."
           }
@@ -872,7 +872,7 @@
             topic: "Dropout Scaling",
             prompt: "If a dropout layer has drop probability $p = 0.25$, by what factor are the surviving activations multiplied during training?",
             acceptedAnswers: ["4/3", "1.33", "1.333", "1/(1-0.25)"],
-            placeholder: "e.g. 4/3 or 1.333",
+            placeholder: "Enter a fraction or decimal",
             hint: "Use $\\frac{1}{1 - p}$ with $p = 0.25$.",
             explanation: "$\\frac{1}{1 - 0.25} = \\frac{1}{0.75} = \\frac{4}{3} \\approx 1.333$."
           },
@@ -945,7 +945,7 @@
             topic: "F1 Score",
             prompt: "If Precision $= 0.6$ and Recall $= 0.4$, what is the $F_1$ score?",
             acceptedAnswers: ["0.48", ".48", "12/25"],
-            placeholder: "e.g. 0.48",
+            placeholder: "Enter a decimal or fraction",
             hint: "Compute $\\frac{2 \\times 0.6 \\times 0.4}{0.6 + 0.4}$.",
             explanation: "$F_1 = \\frac{2(0.6)(0.4)}{1.0} = 0.48$."
           }
@@ -1997,7 +1997,7 @@
             topic: "Mock 1 Quick Check",
             prompt: "For Average Pooling on a $4\\times 4$ matrix with $k=2, S=1, p=1$, what is the spatial dimension $H_{\\text{out}}$ of the output?",
             acceptedAnswers: ["5", "5x5", "5 x 5"],
-            placeholder: "e.g. 5",
+            placeholder: "Enter an integer",
             hint: "Use $\\lfloor (4 + 2(1) - 2)/1 \\rfloor + 1$.",
             explanation: "$\\lfloor (4 + 2 - 2)/1 \\rfloor + 1 = 5$, so the output is $5 \\times 5$."
           }
