@@ -1,5 +1,5 @@
 /* SEMT20003 Study Hub — Service Worker (subpath-safe, network-first) */
-var CACHE_VERSION = 'semt20003-study-hub-v6';
+var CACHE_VERSION = 'semt20003-study-hub-v7';
 var CORE_ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,12 @@ var CORE_ASSETS = [
   './js/mock.js',
   './js/flashcards.js',
   './js/sync.js',
-  './js/app.js'
+  './js/app.js',
+  './py_shims/torch/__init__.py',
+  './py_shims/torch/linalg.py',
+  './py_shims/torch/nn/__init__.py',
+  './py_shims/torch/nn/functional.py',
+  './py_shims/torch/optim/__init__.py'
 ];
 
 self.addEventListener('install', function (event) {
@@ -75,7 +80,13 @@ self.addEventListener('fetch', function (event) {
       return resp;
     }).catch(function () {
       return caches.match(req).then(function (cached) {
-        return cached || caches.match('./index.html');
+        if (cached) return cached;
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return new Response('Offline: asset unavailable', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain' }
+        });
       });
     })
   );

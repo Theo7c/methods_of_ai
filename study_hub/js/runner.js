@@ -104,6 +104,31 @@
     });
   }
 
+  function isHtmlResponse(resp, text) {
+    var ct = (resp.headers && resp.headers.get('content-type')) || '';
+    if (ct.toLowerCase().indexOf('text/html') !== -1) return true;
+    return /^\s*(<!doctype\s+html|<html\b)/i.test(String(text || ''));
+  }
+
+  function fetchPythonShim(url) {
+    return fetch(url).then(function (resp) {
+      if (!resp.ok) throw new Error('Failed to fetch shim ' + url + ' (HTTP ' + resp.status + ')');
+      return resp.text().then(function (text) {
+        if (!isHtmlResponse(resp, text)) return text;
+        var bustUrl = url + (url.indexOf('?') === -1 ? '?v=' : '&v=') + Date.now();
+        return fetch(bustUrl, { cache: 'reload' }).then(function (retryResp) {
+          if (!retryResp.ok) throw new Error('Failed to fetch shim ' + url + ' (HTTP ' + retryResp.status + ')');
+          return retryResp.text().then(function (retryText) {
+            if (isHtmlResponse(retryResp, retryText)) {
+              throw new Error('Received HTML instead of Python shim for ' + url + '. Hard-refresh (Ctrl+F5) and retry.');
+            }
+            return retryText;
+          });
+        });
+      });
+    });
+  }
+
   function ensurePyodide(onStatus) {
     if (pyodideInstance) return Promise.resolve(pyodideInstance);
     if (onStatus) {
@@ -122,10 +147,7 @@
       })
       .then(function (pyodide) {
         return Promise.all(SHIM_FILES.map(function (item) {
-          return fetch(item.url).then(function (resp) {
-            if (!resp.ok) throw new Error('Failed to fetch shim ' + item.url + ' (HTTP ' + resp.status + ')');
-            return resp.text();
-          }).then(function (text) {
+          return fetchPythonShim(item.url).then(function (text) {
             return { dest: item.dest, text: text };
           });
         })).then(function (loadedShims) {
