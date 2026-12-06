@@ -890,12 +890,57 @@
         global.StudyVisualizers.render(dayObj.visualizer, vizHost, dayObj.day, updateChromeStats);
       }
 
+      if (global.StudyRunner && typeof global.StudyRunner.preload === 'function') {
+        global.StudyRunner.preload(true);
+      }
+
       var hasKeepExamples = Boolean(enrich && enrich.notePath && enrich.codeH2 && Array.isArray(enrich.keepExamples) && enrich.keepExamples.length);
       if ((dayObj.codeExamples && dayObj.codeExamples.length) || hasKeepExamples) {
+        var ceHeaderRow = document.createElement('div');
+        ceHeaderRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
         var ceHeading = document.createElement('h2');
         ceHeading.className = 'lab-section-heading';
         ceHeading.textContent = '🐍 Interactive Python Examples';
-        tabBody.appendChild(ceHeading);
+        ceHeaderRow.appendChild(ceHeading);
+
+        var statusEl = null;
+        if (global.StudyRunner && typeof global.StudyRunner.getStatus === 'function') {
+          statusEl = document.createElement('span');
+          statusEl.id = 'lab-py-status';
+          statusEl.className = 'badge';
+          ceHeaderRow.appendChild(statusEl);
+        }
+
+        tabBody.appendChild(ceHeaderRow);
+
+        if (statusEl) {
+          var applyPyStatus = function (st) {
+            if (!statusEl.isConnected) return;
+            if (st === 'ready') {
+              statusEl.textContent = '⚡ Python ready';
+              statusEl.className = 'badge badge-success';
+            } else if (st === 'loading') {
+              statusEl.textContent = '⏳ Warming up Python...';
+              statusEl.className = 'badge badge-accent';
+            } else if (st === 'local') {
+              statusEl.textContent = '⚡ Local Python';
+              statusEl.className = 'badge badge-success';
+            } else {
+              statusEl.textContent = 'Python loads on Run';
+              statusEl.className = 'badge';
+            }
+          };
+          applyPyStatus(global.StudyRunner.getStatus());
+          if (typeof global.StudyRunner.onStatusChange === 'function') {
+            var unsub = global.StudyRunner.onStatusChange(function (st) {
+              if (!statusEl.isConnected) {
+                unsub();
+                return;
+              }
+              applyPyStatus(st);
+            });
+          }
+        }
       }
 
       var codeExamplesHost = document.createElement('div');

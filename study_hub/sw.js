@@ -1,5 +1,5 @@
 /* SEMT20003 Study Hub — Service Worker (subpath-safe, network-first) */
-var CACHE_VERSION = 'semt20003-study-hub-v7';
+var CACHE_VERSION = 'semt20003-study-hub-v8';
 var CORE_ASSETS = [
   './',
   './index.html',

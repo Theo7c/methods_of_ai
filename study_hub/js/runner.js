@@ -39,6 +39,7 @@
     'import matplotlib',
     "matplotlib.use('Agg', force=True)",
     'import matplotlib.pyplot as plt',
+    'import torch',
     '_STUDY_SESSIONS = {}',
     'def _study_exec(code, session_id):',
     "    plt.close('all')",
@@ -80,6 +81,7 @@
   var forcePyodide = false;
   var pyodidePromise = null;
   var pyodideInstance = null;
+  var statusListeners = [];
 
   function shouldUsePyodide() {
     if (forcePyodide) return true;
@@ -87,6 +89,39 @@
     var host = global.location && global.location.hostname;
     if (host && host !== '127.0.0.1' && host !== 'localhost') return true;
     return false;
+  }
+
+  function getStatus() {
+    if (!shouldUsePyodide()) return 'local';
+    if (pyodideInstance) return 'ready';
+    if (pyodidePromise) return 'loading';
+    return 'idle';
+  }
+
+  function notifyStatus() {
+    var st = getStatus();
+    statusListeners.forEach(function (cb) {
+      try { cb(st); } catch (_) {}
+    });
+  }
+
+  function onStatusChange(cb) {
+    if (typeof cb !== 'function') return function () {};
+    statusListeners.push(cb);
+    return function () {
+      statusListeners = statusListeners.filter(function (fn) { return fn !== cb; });
+    };
+  }
+
+  function preload(force) {
+    if (!shouldUsePyodide()) return Promise.resolve(null);
+    if (pyodideInstance) return Promise.resolve(pyodideInstance);
+    if (!force && navigator && navigator.connection && navigator.connection.saveData) {
+      return Promise.resolve(null);
+    }
+    return ensurePyodide().catch(function () {
+      return null;
+    });
   }
 
   function loadScript(src) {
@@ -159,15 +194,18 @@
           });
           return pyodide.runPythonAsync(PYTHON_RUNNER_BOOTSTRAP).then(function () {
             pyodideInstance = pyodide;
+            notifyStatus();
             return pyodide;
           });
         });
       })
       .catch(function (err) {
         pyodidePromise = null;
+        notifyStatus();
         throw err;
       });
 
+    notifyStatus();
     return pyodidePromise;
   }
 
@@ -383,10 +421,31 @@
     });
   }
 
+  function scheduleIdlePreload() {
+    if (!shouldUsePyodide()) return;
+    var trigger = function () { preload(false); };
+    if (typeof global.requestIdleCallback === 'function') {
+      global.requestIdleCallback(trigger, { timeout: 3000 });
+    } else {
+      global.setTimeout(trigger, 1800);
+    }
+  }
+
+  if (global.addEventListener) {
+    if (document.readyState === 'complete') {
+      scheduleIdlePreload();
+    } else {
+      global.addEventListener('load', scheduleIdlePreload, { once: true });
+    }
+  }
+
   global.StudyRunner = {
     createCell: createCell,
     upgradeMarkdownCodeBlocks: upgradeMarkdownCodeBlocks,
     runPython: runPython,
-    resetKernel: resetKernel
+    resetKernel: resetKernel,
+    preload: preload,
+    getStatus: getStatus,
+    onStatusChange: onStatusChange
   };
 })(window);
