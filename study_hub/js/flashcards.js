@@ -47,13 +47,13 @@
   function render(main, a4Data, onChromeUpdate) {
     var storage = global.StudyStorage;
     var allCards = buildCards(a4Data);
-    var today = storage ? storage.todayISO() : '';
+    var now = Date.now();
     var fcMap = storage ? storage.getAllFlashcards() : {};
 
     var deck = fcState.dueOnly
       ? allCards.filter(function (c) {
           var st = fcMap[c.cardKey];
-          return !st || !st.due || st.due <= today;
+          return !storage || storage.isDueNow(st, now);
         })
       : allCards;
 
@@ -61,7 +61,7 @@
 
     var dueTotal = allCards.filter(function (c) {
       var st = fcMap[c.cardKey];
-      return !st || !st.due || st.due <= today;
+      return !storage || storage.isDueNow(st, now);
     }).length;
 
     main.innerHTML =
@@ -89,9 +89,23 @@
 
     var stage = document.getElementById('fc-stage');
     if (!deck.length) {
+      var soonestCard = null;
+      var soonestMs = Infinity;
+      if (storage) {
+        allCards.forEach(function (c) {
+          var st = fcMap[c.cardKey];
+          if (!st || storage.isDueNow(st, now)) return;
+          var ms = storage.parseDueMs(st);
+          if (ms > now && ms < soonestMs) {
+            soonestMs = ms;
+            soonestCard = st;
+          }
+        });
+      }
+      var soonMsg = soonestCard ? (' Next flashcard due <strong>' + escapeHtml(storage.formatDueRelative(soonestCard, now)) + '</strong>.') : '';
       stage.innerHTML =
         '<div class="card"><div class="callout callout-success">' +
-        '<strong>All flashcards reviewed!</strong> Uncheck "Due only" to practice the full deck again.' +
+        '<strong>All flashcards reviewed!</strong>' + soonMsg + ' Uncheck "Due only" to practice the full deck again.' +
         '</div></div>';
       return;
     }
@@ -99,6 +113,10 @@
     var card = deck[fcState.index];
     var srs = fcMap[card.cardKey];
     var box = srs ? srs.box : 1;
+    var dueBadge = srs && storage ? storage.formatDueRelative(srs, now) : 'New';
+    var previews = (storage && typeof storage.previewFlashcardIntervals === 'function')
+      ? storage.previewFlashcardIntervals(card.cardKey)
+      : { again: '10m', hard: '30m', good: '2h', easy: '1d' };
     var fmt = (global.StudyQuiz && global.StudyQuiz.formatContentHtml)
       ? global.StudyQuiz.formatContentHtml
       : function (s) { return String(s || ''); };
@@ -109,7 +127,7 @@
       '    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
       '      <span class="badge badge-accent">Card ' + (fcState.index + 1) + ' / ' + deck.length + '</span>' +
       '      <span class="badge">' + escapeHtml(card.groupTitle) + '</span>' +
-      '      <span class="badge badge-purple">Box ' + box + (srs && srs.due ? (' · Due ' + srs.due) : ' · New') + '</span>' +
+      '      <span class="badge badge-purple">Box ' + box + ' · ' + escapeHtml(dueBadge) + '</span>' +
       '    </div>' +
       '    <div style="display:flex;gap:6px;">' +
       '      <button type="button" id="fc-prev-btn" class="btn btn-sm">← Prev</button>' +
@@ -129,10 +147,10 @@
       '  <div class="flashcard-controls">' +
       '    <button type="button" id="fc-flip-btn" class="btn btn-primary">' + (fcState.flipped ? 'Hide Answer (Space)' : 'Flip Card (Space)') + '</button>' +
       '    <div class="flashcard-ratings ' + (fcState.flipped ? '' : 'hidden') + '" id="fc-ratings">' +
-      '      <button type="button" class="btn btn-danger btn-sm fc-rate-btn" data-rate="again">Again (0d)</button>' +
-      '      <button type="button" class="btn btn-warning btn-sm fc-rate-btn" data-rate="hard">Hard</button>' +
-      '      <button type="button" class="btn btn-sm fc-rate-btn" data-rate="good">Good (+1 box)</button>' +
-      '      <button type="button" class="btn btn-success btn-sm fc-rate-btn" data-rate="easy">Easy (+2 box)</button>' +
+      '      <button type="button" class="btn btn-danger btn-sm fc-rate-btn" data-rate="again">Again (' + escapeHtml(previews.again) + ')</button>' +
+      '      <button type="button" class="btn btn-warning btn-sm fc-rate-btn" data-rate="hard">Hard (' + escapeHtml(previews.hard) + ')</button>' +
+      '      <button type="button" class="btn btn-sm fc-rate-btn" data-rate="good">Good (' + escapeHtml(previews.good) + ')</button>' +
+      '      <button type="button" class="btn btn-success btn-sm fc-rate-btn" data-rate="easy">Easy (' + escapeHtml(previews.easy) + ')</button>' +
       '    </div>' +
       '  </div>' +
       '</div>';
@@ -179,7 +197,9 @@
           });
         }
         fcState.sessionRated += 1;
-        fcState.index = (fcState.index + 1) % Math.max(1, deck.length);
+        if (!fcState.dueOnly) {
+          fcState.index = (fcState.index + 1) % Math.max(1, deck.length);
+        }
         fcState.flipped = false;
         if (typeof onChromeUpdate === 'function') onChromeUpdate();
         render(main, a4Data, onChromeUpdate);

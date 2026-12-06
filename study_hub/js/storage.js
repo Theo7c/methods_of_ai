@@ -7,7 +7,9 @@
   'use strict';
 
   var STORAGE_KEY = 'semt20003_study_hub_v1';
-  var SRS_INTERVALS = [0, 0, 1, 2, 4, 7]; // index = box 1..5
+  var SRS_MAX_BOX = 6;
+  var SRS_INTERVALS_MINUTES = [0, 10, 120, 1440, 2880, 5760, 10080]; // Box 1..6: 10m, 2h, 1d, 2d, 4d, 7d
+  var SRS_INTERVALS = [0, 0, 0, 1, 2, 4, 7]; // legacy day view (box 1..6)
 
   function todayISO() {
     var d = new Date();
@@ -395,6 +397,57 @@
     return state.examDate;
   }
 
+  function parseDueMs(entry) {
+    if (!entry) return 0;
+    if (typeof entry.dueAt === 'number' && !isNaN(entry.dueAt)) return entry.dueAt;
+    if (typeof entry.due === 'string') {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(entry.due)) {
+        var parts = entry.due.split('-');
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
+      }
+      var parsed = Date.parse(entry.due);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+    return 0;
+  }
+
+  function isDueNow(entry, nowMs) {
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    return !entry || parseDueMs(entry) <= now;
+  }
+
+  function computeDueAt(minutes, nowMs) {
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var dueAt = now + Math.max(0, Number(minutes) || 0) * 60000;
+    if (state.examDate && isValidISODate(state.examDate)) {
+      var parts = state.examDate.split('-');
+      var examCapMs = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime() - 24 * 60 * 60000;
+      if (examCapMs > now + 60 * 60000 && dueAt > examCapMs) {
+        dueAt = examCapMs;
+      }
+    }
+    return dueAt;
+  }
+
+  function formatInterval(minutes) {
+    var m = Math.max(1, Math.round(Number(minutes) || 0));
+    if (m < 60) return m + 'm';
+    if (m < 1440) {
+      var h = m / 60;
+      return (m % 60 === 0 ? String(h) : h.toFixed(1).replace(/\.0$/, '')) + 'h';
+    }
+    var d = Math.round(m / 1440);
+    return d + 'd';
+  }
+
+  function formatDueRelative(entry, nowMs) {
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var dueMs = parseDueMs(entry);
+    if (!entry || dueMs <= now) return 'Due now';
+    var diffMin = Math.max(1, Math.round((dueMs - now) / 60000));
+    return 'in ' + formatInterval(diffMin);
+  }
+
   function getSrsState(itemId) {
     return state.srs[itemId] || null;
   }
@@ -404,13 +457,20 @@
   }
 
   function updateSrs(itemId, isCorrect) {
-    var prev = state.srs[itemId] || { box: 1 };
-    var curBox = Number(prev.box) || 1;
-    var nextBox = isCorrect ? Math.min(5, curBox + 1) : 1;
-    var intervalDays = SRS_INTERVALS[nextBox] || 0;
+    var prev = state.srs[itemId] || null;
+    var nextBox;
+    if (isCorrect) {
+      nextBox = prev ? Math.min(SRS_MAX_BOX, (Number(prev.box) || 1) + 1) : 2;
+    } else {
+      nextBox = 1;
+    }
+    var intervalMin = SRS_INTERVALS_MINUTES[nextBox] || 10;
+    var dueAt = computeDueAt(intervalMin);
     var entry = {
       box: nextBox,
-      due: addDaysISO(todayISO(), intervalDays),
+      dueAt: dueAt,
+      due: new Date(dueAt).toISOString(),
+      intervalMinutes: intervalMin,
       lastReviewed: new Date().toISOString()
     };
     state.srs[itemId] = entry;
@@ -426,18 +486,57 @@
     return state.flashcards;
   }
 
+  function computeFlashcardOutcome(curBox, rating) {
+    var nextBox = curBox < 1 ? 1 : curBox;
+    var intervalMin = 10;
+    if (rating === 'again') {
+      nextBox = 1;
+      intervalMin = 10;
+    } else if (rating === 'hard') {
+      if (curBox <= 1) {
+        nextBox = 1;
+        intervalMin = 30;
+      } else {
+        nextBox = curBox;
+        intervalMin = Math.max(30, Math.round((SRS_INTERVALS_MINUTES[curBox] || 120) * 0.75));
+      }
+    } else if (rating === 'good') {
+      nextBox = Math.min(SRS_MAX_BOX, curBox < 1 ? 2 : curBox + 1);
+      intervalMin = SRS_INTERVALS_MINUTES[nextBox] || 120;
+    } else if (rating === 'easy') {
+      nextBox = Math.min(SRS_MAX_BOX, curBox < 1 ? 3 : curBox + 2);
+      intervalMin = SRS_INTERVALS_MINUTES[nextBox] || 1440;
+    }
+    return { nextBox: nextBox, intervalMinutes: intervalMin };
+  }
+
+  function previewFlashcardIntervals(cardKey) {
+    var prev = state.flashcards[cardKey] || null;
+    var curBox = prev ? (Number(prev.box) || 1) : 0;
+    var now = Date.now();
+    function labelFor(rating) {
+      var out = computeFlashcardOutcome(curBox, rating);
+      var cappedMin = Math.max(1, Math.round((computeDueAt(out.intervalMinutes, now) - now) / 60000));
+      return formatInterval(cappedMin);
+    }
+    return {
+      again: labelFor('again'),
+      hard: labelFor('hard'),
+      good: labelFor('good'),
+      easy: labelFor('easy')
+    };
+  }
+
   function updateFlashcard(cardKey, rating) {
-    var prev = state.flashcards[cardKey] || { box: 1 };
-    var curBox = Number(prev.box) || 1;
-    var nextBox = curBox;
-    if (rating === 'again') nextBox = 1;
-    else if (rating === 'hard') nextBox = Math.max(1, curBox);
-    else if (rating === 'good') nextBox = Math.min(5, curBox + 1);
-    else if (rating === 'easy') nextBox = Math.min(5, curBox + 2);
-    var intervalDays = SRS_INTERVALS[nextBox] || 0;
+    var prev = state.flashcards[cardKey] || null;
+    var curBox = prev ? (Number(prev.box) || 1) : 0;
+    var out = computeFlashcardOutcome(curBox, rating);
+    var dueAt = computeDueAt(out.intervalMinutes);
     var entry = {
-      box: nextBox,
-      due: addDaysISO(todayISO(), intervalDays),
+      box: out.nextBox,
+      dueAt: dueAt,
+      due: new Date(dueAt).toISOString(),
+      intervalMinutes: out.intervalMinutes,
       lastReviewed: new Date().toISOString()
     };
     state.flashcards[cardKey] = entry;
@@ -573,9 +672,16 @@
 
   global.StudyStorage = {
     STORAGE_KEY: STORAGE_KEY,
+    SRS_MAX_BOX: SRS_MAX_BOX,
+    SRS_INTERVALS_MINUTES: SRS_INTERVALS_MINUTES,
     SRS_INTERVALS: SRS_INTERVALS,
     todayISO: todayISO,
     addDaysISO: addDaysISO,
+    parseDueMs: parseDueMs,
+    isDueNow: isDueNow,
+    formatInterval: formatInterval,
+    formatDueRelative: formatDueRelative,
+    previewFlashcardIntervals: previewFlashcardIntervals,
     load: load,
     save: save,
     recordAttempt: recordAttempt,

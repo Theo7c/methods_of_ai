@@ -260,6 +260,9 @@
           score: isCorrect ? 1 : 0,
           details: details
         });
+        if (options.kindOverride !== 'review' && typeof global.StudyStorage.updateSrs === 'function') {
+          global.StudyStorage.updateSrs(quiz.id, isCorrect);
+        }
       }
 
       var statusSlot = header.querySelector('.quiz-status-slot');
@@ -412,6 +415,9 @@
           score: isCorrect ? 1 : 0,
           details: 'Selected [' + selected.join(', ') + '] | Correct [' + expected.join(', ') + ']'
         });
+        if (options.kindOverride !== 'review' && typeof global.StudyStorage.updateSrs === 'function') {
+          global.StudyStorage.updateSrs(itemId, isCorrect);
+        }
       }
 
       var statusSlot = header.querySelector('.quiz-status-slot');
