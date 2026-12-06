@@ -1,74 +1,97 @@
-# SEMT20003: Methods of Artificial Intelligence — Study Workspace
+# SEMT20003: Methods of Artificial Intelligence — Study Hub
 
-An organized workspace for **SEMT20003 Methods of Artificial Intelligence** (University of Bristol), containing the original course materials, structured 10-day study notes, and an interactive local **Study Hub** web app.
+**[Launch the Live Study Hub →](https://theo7c.github.io/methods_of_ai/)**  
+Live site: `https://theo7c.github.io/methods_of_ai/`
 
-## Directory Structure
+An interactive, zero-to-exam 10-day revision web application and structured study-note collection for **SEMT20003: Methods of Artificial Intelligence** (University of Bristol).
 
-- **`course_materials/`** — Original lecture slides, notes, exercise sheets, solution hints, Jupyter notebooks, and past exam papers organized by topic:
-  - `00_Exam_Prep/` — Exam information, past papers, retakes, and prep sheets
-  - `01_Regression/` — Lecture 1: Introduction & Linear Regression
-  - `02_Classification/` — Lecture 2: Linear Classification & Logistic Regression
-  - `03_Gradient_Descent_Backprop/` — Lecture 3: Gradient Descent & Backpropagation
-  - `04_Python_and_PyTorch/` — Lecture 4: Python & PyTorch Foundations
-  - `05_Neural_Networks/` — Lecture 5: Neural Networks & MNIST Labs
-  - `06_Optimization/` — Lecture 6: Optimization in AI
-  - `07_Overfitting_Generalization/` — Lecture 7: Overfitting & Generalization
-  - `08_CNNs/` — Lecture 8: Convolutional Neural Networks
-  - `09_LLMs_Non_Examinable/` — Lecture 9: Large Language Models (non-examinable)
-  - `_duplicates/` — Duplicate notebook downloads archived for reference
-- **`study_notes/`** — Markdown study guides aligned with the 10-day exam preparation plan, covering concepts from first principles, PyTorch code walkthroughs, and exam-style practice.
-- **`study_hub/`** — Self-contained interactive web application (HTML/CSS/JS + KaTeX) with daily lessons, TL;DR cards, inline quizzes, interactive visualizers, code walkthroughs, and timed/untimed practice.
+---
 
-## Key Features
+## What's Inside
 
-- **10-Day Guided Study Plan & Exam Countdown** — Set your target exam date to see a live header countdown, per-day calendar dates, and ahead/behind pacing status.
-- **TL;DR Cards & A4 Cheat Sheet** — High-yield formulas, tensor shapes, and common traps per topic alongside the printable A4 reference.
-- **Review My Mistakes (Leitner SRS)** — Spaced-repetition queue across boxes 1–5 (0/1/2/4/7-day intervals) targeting missed and due questions.
-- **Random Mixed Mock Generator** — Stratified 10/20/30-MCQ timed mocks across Days 1–8 under exam rules (1–3 selections, feedback after submit, per-topic breakdown).
-- **Formula Flashcards** — Interactive KaTeX flashcards with Again / Hard / Good / Easy SRS ratings.
-- **9 Interactive Visualizers** — Normal Equation, Classification, GD & Backprop, PyTorch Broadcasting, MLP Regions, Optimizers, Focal Loss & Double Descent, 2D Conv/Pool, and 2-Hour Exam Pacing Timer.
-- **Keyboard Shortcuts** — `1`–`4` / `A`–`D` to toggle options, `Enter` to check/submit, `N` for next, and `Space` to flip flashcards.
-- **Progress Share Code & QR Transfer** — Export/import compressed progress codes or `#import=` QR links (merges history safely).
-- **Installable PWA** — Works offline via a service worker on HTTPS / localhost with responsive mobile layout.
+- **4-Tab Day Workspace**
+  - **📖 Notes** — Zero-prerequisite intuition, KaTeX-rendered derivations, inline embedded YouTube walkthroughs placed directly inside the sections they explain, collapsible extended notes & extra worked numerical examples, interactive self-checklists, and inline concept checks.
+  - **🧪 Interactive & Code** — 9 interactive visualizers paired with runnable Python/PyTorch examples (running in-browser via Pyodide + NumPy PyTorch-compat, or locally against real CPU PyTorch) and day-scoped course lab notebooks with progressive hints when run locally.
+  - **📝 Practice** — End-of-day drills modeled on the 3 exam parts: **Part I** (1–3 multi-select MCQs), **Part II** (PyTorch coding & bug hunts), and **Part III** (by-hand analytic math).
+  - **⚡ TL;DR** — High-yield formula, tensor-shape, and trap sheets for Days 1–8.
+- **Collapsible Right-Hand Approach Sidebar** — Step-by-step recommended study order for every day with persistent checkboxes and one-click jump links straight to each video, section, or lab.
+- **Exam Prep & Active Recall Suite**
+  - **Exam Countdown & Pacing** — Set your target exam date for a live header countdown and daily pacing status.
+  - **Review Mistakes (Leitner SRS)** — Spaced-repetition queue across boxes 1–5 (`0/1/2/4/7`-day intervals) targeting missed and due questions.
+  - **Random Mixed Mock Generator** — Stratified 10/20/30-MCQ timed drills across Days 1–8 under exam rules.
+  - **Formula Flashcards** — KaTeX flashcards with *Again / Hard / Good / Easy* SRS scheduling.
+  - **A4 Handwritten Cheat Sheet Blueprint** — Printable checklist covering the allowed double-sided handwritten A4 exam sheet.
+  - **Keyboard Shortcuts & Offline PWA** — `1`–`4` / `A`–`D` to select options, `Enter` to check/submit, `N` for next, `Space` to flip flashcards, `/` to search, plus share-code/QR progress transfer and offline service-worker support.
 
-## Launching the Study Hub
+---
 
-The Study Hub must be served over HTTP (rather than opened via `file://`) so that scripts, styles, and links to `course_materials/` load cleanly.
+## 10-Day Study Roadmap
 
-### Optional: Local `.venv` with Real CPU PyTorch
+| Day | Topic | Interactive Lab / Visualizer |
+|---|---|---|
+| **1** | Foundations, Linear Algebra & Linear Regression | Normal Equation Solver |
+| **2** | Classification, Sigmoid, Softmax & Cross-Entropy | Sigmoid, Log-Sigmoid Stability & Softmax |
+| **3** | Gradient Descent & Backpropagation | 1D GD Convergence & 2-Layer Backprop |
+| **4** | Python & PyTorch: Tensors, Broadcasting & Devices | Broadcasting & Shape Explorer |
+| **5** | Neural Networks, ReLU Regions & PyTorch Loops | Shallow ReLU Regions & Parameter Counter |
+| **6** | Optimization: Minibatch SGD, Momentum, RMSProp & Adam | Optimizer Trajectory Explorer |
+| **7** | Overfitting, Generalization, Regularization & Metrics | Double Descent, Focal Loss & Confusion Matrix |
+| **8** | Convolutional Neural Networks (CNNs) & ResNets | 2D Convolution & Pooling Grid Stepper |
+| **9** | Mock Exam 1 + LLMs Overview *(Non-Examinable)* | 2-Hour Exam Pacing Timer |
+| **10** | Mock Exam 2 & Final A4 Cheat Sheet Audit | 2-Hour Exam Pacing Timer |
 
-To run PyTorch code cells against real CPU PyTorch locally (instead of the browser Pyodide fallback):
+---
 
-```bash
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
+## Repository Structure
 
-pip install -r requirements-dev.txt
+```text
+.
+├── index.html              # Root redirect to study_hub/
+├── study_hub/              # Self-contained web app (HTML/CSS/JS, KaTeX, visualizers, PyTorch shim, PWA)
+├── study_notes/            # Markdown study guides (Days 1–8), 10-day plan & A4 cheat sheet guide
+├── start_study_hub.py      # Local HTTP server + Python/PyTorch code-execution runner
+├── start_study_hub.bat     # Windows double-click launcher
+├── build_deploy.py         # Static GitHub Pages bundle builder (outputs dist/)
+└── DEPLOY_GITHUB_PAGES.md  # GitHub Pages deployment guide
 ```
 
-### Option 1: Double-click on Windows
+> **Note on University Course Materials:** Official University of Bristol lecture slides, exercise sheets, lab notebooks, and past papers (`course_materials/`) are intentionally excluded from this public repository via `.gitignore`. Enrolled students can unlock and open them directly from the **Reference PDFs** / **Course Lab Notebooks** links using their `@bristol.ac.uk` OneDrive account.
 
-Run `start_study_hub.bat` in the repository root.
+---
 
-### Option 2: Command Line (Python 3)
+## Running Locally (Optional)
+
+The live GitHub Pages site runs Python/PyTorch snippets directly in your browser via Pyodide. If you want to run code cells against **real CPU PyTorch** locally or execute `.ipynb` course notebooks in-page:
+
+1. *(Optional)* Create a virtual environment with CPU PyTorch:
+   ```bash
+   python -m venv .venv
+   # Windows (PowerShell):
+   .venv\Scripts\Activate.ps1
+   # macOS / Linux:
+   # source .venv/bin/activate
+
+   pip install -r requirements-dev.txt
+   ```
+2. Launch the local Study Hub server (`http://127.0.0.1:8000/study_hub/`):
+   - **Windows:** Double-click `start_study_hub.bat`
+   - **Command line:**
+     ```bash
+     python start_study_hub.py
+     # Or without opening a browser tab automatically:
+     python start_study_hub.py --no-browser
+     ```
+
+> **Security Note:** The local server binds strictly to `127.0.0.1` and only accepts same-origin `application/json` requests to its code-execution endpoint.
+
+---
+
+## Building & Deploying
+
+To build the static deployment bundle in `dist/`:
 
 ```bash
-python start_study_hub.py
+python build_deploy.py
 ```
 
-By default, the server binds to `127.0.0.1` on port `8000` (auto-incrementing up to `8020` if busy) and opens `http://127.0.0.1:<port>/study_hub/` in your default browser.
-
-> **Security Note:** The local server binds strictly to `127.0.0.1` and only accepts same-origin `application/json` requests to its code-execution endpoint, rejecting cross-origin or non-JSON requests.
-
-To start the server without opening a browser tab automatically:
-
-```bash
-python start_study_hub.py --no-browser
-```
-
-## Sharing Online for Free (GitHub Pages)
-
-You can host the interactive Study Hub and Study Notes online for free via GitHub Pages while keeping `course_materials/` private on University of Bristol OneDrive. See [DEPLOY_GITHUB_PAGES.md](DEPLOY_GITHUB_PAGES.md) for the 5-minute setup guide.
+See [DEPLOY_GITHUB_PAGES.md](DEPLOY_GITHUB_PAGES.md) for GitHub Pages setup details.
