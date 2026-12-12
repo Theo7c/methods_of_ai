@@ -91,6 +91,14 @@ code, pre {
   font-family: var(--font-mono);
 }
 
+:not(pre) > code {
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+
 .hidden {
   display: none !important;
 }

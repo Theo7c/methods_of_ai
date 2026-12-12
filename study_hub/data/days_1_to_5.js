@@ -369,7 +369,7 @@
           title: "Warmup: Chain Rule & 1D Minimization",
           topic: "Calculus Foundations",
           marks: 6,
-          prompt: "1) Differentiate $h(x) = \\log(2x^3 + 4)$ using the chain rule. 2) Find the value of $w$ that minimizes $\\mathcal{L}(w) = \\sum_{i=1}^3 (w - y_i)^2$ for $\\mathbf{y} = (2, 7, 9)^T$.",
+          prompt: "1. Differentiate $h(x) = \\log(2x^3 + 4)$ using the chain rule.\n2. Find the value of $w$ that minimizes $\\mathcal{L}(w) = \\sum_{i=1}^3 (w - y_i)^2$ for $\\mathbf{y} = (2, 7, 9)^T$.",
           hints: [
             "Set $u = 2x^3 + 4$ for part 1.",
             "Expand or differentiate under the sum and set $d\\mathcal{L}/dw = 0$ for part 2."
@@ -765,7 +765,7 @@
           title: "Standard: Softmax & Cross-Entropy by Hand",
           topic: "Softmax & NLL",
           marks: 8,
-          prompt: "A 3-class classifier outputs logits $\\boldsymbol{\\ell} = (1, 0, -1)^T$ for an example with true class $y = 1$ (first class). Using $e^1 \\approx 2.718$ and $e^{-1} \\approx 0.368$: 1) Compute the Softmax probabilities $(p_1, p_2, p_3)$. 2) Compute the Cross-Entropy loss $-\\log p_1$.",
+          prompt: "A 3-class classifier outputs logits $\\boldsymbol{\\ell} = (1, 0, -1)^T$ for an example with true class $y = 1$ (first class). Using $e^1 \\approx 2.718$ and $e^{-1} \\approx 0.368$:\n1. Compute the Softmax probabilities $(p_1, p_2, p_3)$.\n2. Compute the Cross-Entropy loss $-\\log p_1$.",
           hints: [
             "Sum $e^1 + e^0 + e^{-1}$.",
             "Use $\\log(a/b) = \\log a - \\log b$ or compute $p_1$ first."
@@ -777,7 +777,7 @@
           title: "Hard: Bernoulli MLE with Prior / Weighted Tosses",
           topic: "Maximum Likelihood",
           marks: 10,
-          prompt: "Suppose we observe $N$ independent Bernoulli outcomes $y_i \\in \\{0, 1\\}$ and maximize the log-likelihood $\\mathcal{L}(p) = \\sum_{i=1}^N \\big[ y_i \\log p + (1 - y_i) \\log(1 - p) \\big]$. 1) Derive the exact MLE $p^*$. 2) Verify using the second derivative $\\frac{\\partial^2 \\mathcal{L}}{\\partial p^2}$ that $p^*$ is a maximum (for $0 < \\sum y_i < N$).",
+          prompt: "Suppose we observe $N$ independent Bernoulli outcomes $y_i \\in \\{0, 1\\}$ and maximize the log-likelihood $\\mathcal{L}(p) = \\sum_{i=1}^N \\big[ y_i \\log p + (1 - y_i) \\log(1 - p) \\big]$:\n1. Derive the exact MLE $p^*$.\n2. Verify using the second derivative $\\frac{\\partial^2 \\mathcal{L}}{\\partial p^2}$ that $p^*$ is a maximum (for $0 < \\sum y_i < N$).",
           hints: [
             "Set $a = \\sum y_i$ and $b = N - a$, then solve $a/p - b/(1-p) = 0$.",
             "Compute $\\frac{\\partial^2 \\mathcal{L}}{\\partial p^2} = -\\frac{a}{p^2} - \\frac{b}{(1-p)^2}$."
@@ -1148,7 +1148,7 @@
           title: "Standard: 1D Linear Regression Convergence & 1-Step Rate",
           topic: "Exercise 3.1",
           marks: 10,
-          prompt: "For $\\mathcal{L}_{\\text{lin}}(w) = \\sum_{i=1}^N (w x_i - y_i)^2$ with $\\langle \\mathbf{x}, \\mathbf{x}\\rangle > 0$: 1) Show that $w_{t+1} - w^* = (1 - 2\\eta\\langle \\mathbf{x}, \\mathbf{x}\\rangle)(w_t - w^*)$. 2) Deduce the exact range of $\\eta$ for convergence and the 1-step learning rate.",
+          prompt: "For $\\mathcal{L}_{\\text{lin}}(w) = \\sum_{i=1}^N (w x_i - y_i)^2$ with $\\langle \\mathbf{x}, \\mathbf{x}\\rangle > 0$:\n1. Show that $w_{t+1} - w^* = (1 - 2\\eta\\langle \\mathbf{x}, \\mathbf{x}\\rangle)(w_t - w^*)$.\n2. Deduce the exact range of $\\eta$ for convergence and the 1-step learning rate.",
           hints: [
             "Write $\\langle \\mathbf{y}, \\mathbf{x}\\rangle = w^* \\langle \\mathbf{x}, \\mathbf{x}\\rangle$.",
             "Convergence requires $|1 - 2\\eta\\langle \\mathbf{x}, \\mathbf{x}\\rangle| < 1$."
@@ -1502,19 +1502,19 @@
           title: "Warmup: Broadcasting Shape Prediction",
           topic: "Broadcasting",
           marks: 6,
-          prompt: "Determine the output shape (or state 'Error' and why) for: 1) `(4, 1, 3) + (2, 3)`, 2) `(5, 4) * (5,)`, 3) `(2, 1, 7, 1) + (8, 1, 4)`.",
+          prompt: "Determine the output shape (or state 'Error' and why) for each elementwise operation on tensors of the given shapes:\n1. `(4, 1, 3) + (2, 3)`\n2. `(5, 4) * (5,)`\n3. `(2, 1, 7, 1) + (8, 1, 4)`",
           hints: [
             "Align dimensions from the RIGHT and pad missing left dims with 1.",
             "Two dims match iff equal or one of them is 1."
           ],
-          solution: "<p>1) `(4, 1, 3)` + `(1, 2, 3)` &rarr; <strong>`(4, 2, 3)`</strong>.</p><p>2) `(5, 4)` * `(1, 5)` &rarr; <strong>Error</strong> (trailing dim `4 != 5`).</p><p>3) `(2, 1, 7, 1)` + `(1, 8, 1, 4)` &rarr; <strong>`(2, 8, 7, 4)`</strong>.</p>"
+          solution: "<ol><li>`(4, 1, 3)` + `(2, 3)` &rarr; pad to `(4, 1, 3)` + `(1, 2, 3)` &rarr; <strong>`(4, 2, 3)`</strong>.</li><li>`(5, 4)` * `(5,)` &rarr; pad to `(5, 4)` * `(1, 5)` &rarr; <strong>Error</strong> (trailing dim `4 != 5`).</li><li>`(2, 1, 7, 1)` + `(8, 1, 4)` &rarr; pad to `(2, 1, 7, 1)` + `(1, 8, 1, 4)` &rarr; <strong>`(2, 8, 7, 4)`</strong>.</li></ol>"
         },
         {
           id: "d4_ana_2",
           title: "Standard: Reduction & Normalization Shapes (Ex 5.3)",
           topic: "keepdim=True",
           marks: 8,
-          prompt: "Let `A` have shape `(5, 4)`. 1) What is the shape of `mu1 = A.mean(dim=0)`? Does `A - mu1` work? 2) What is the shape of `mu2 = A.mean(dim=1)`? Does `A - mu2` work? 3) How do you fix `mu2`?",
+          prompt: "Let `A` have shape `(5, 4)`:\n1. What is the shape of `mu1 = A.mean(dim=0)`? Does `A - mu1` work?\n2. What is the shape of `mu2 = A.mean(dim=1)`? Does `A - mu2` work?\n3. How do you fix `mu2`?",
           hints: [
             "Compare `(5, 4)` with `(4,)` vs `(5,)` from the right.",
             "Use `keepdim=True`."
@@ -1526,7 +1526,7 @@
           title: "Hard: Device, Mutability & Efficiency Code Audit",
           topic: "PyTorch Debugging",
           marks: 10,
-          prompt: "Identify ALL 3 bugs or inefficiencies in this snippet and write the corrected version:<br><code>device = torch.device('cuda')<br>X = torch.randn(100000, 128)<br>X.to(device)<br>W = torch.randn(128, 10, device=device)<br>out = []<br>for i in range(100000): out.append(X[i] @ W)</code>",
+          prompt: "Identify ALL 3 bugs or inefficiencies in this snippet and write the corrected version:\n```python\ndevice = torch.device('cuda')\nX = torch.randn(100000, 128)\nX.to(device)\nW = torch.randn(128, 10, device=device)\nout = []\nfor i in range(100000): out.append(X[i] @ W)\n```",
           hints: [
             "Check whether `X.to(device)` was reassigned.",
             "Check if `X` could be created on `device` directly, and replace the 100k loop with one `@`."
@@ -1875,7 +1875,7 @@
           title: "Warmup: Parameter Count & Weight Shapes (Ex 5.7 & 5.10)",
           topic: "MLP Architecture",
           marks: 6,
-          prompt: "A fully-connected network has $D_0 = 4$ inputs, two hidden layers of widths $D_1 = 6$ and $D_2 = 3$, and $D_3 = 5$ outputs (all with biases). 1) Write the shapes of $\\mathbf{W}_0, \\mathbf{b}_0, \\mathbf{W}_1, \\mathbf{b}_1, \\mathbf{W}_2, \\mathbf{b}_2$. 2) Compute the total number of trainable parameters.",
+          prompt: "A fully-connected network has $D_0 = 4$ inputs, two hidden layers of widths $D_1 = 6$ and $D_2 = 3$, and $D_3 = 5$ outputs (all with biases):\n1. Write the shapes of $\\mathbf{W}_0, \\mathbf{b}_0, \\mathbf{W}_1, \\mathbf{b}_1, \\mathbf{W}_2, \\mathbf{b}_2$.\n2. Compute the total number of trainable parameters.",
           hints: [
             "Use $\\mathbf{W}_\\ell \\in \\mathbb{R}^{D_{\\ell+1} \\times D_\\ell}$ and $\\mathbf{b}_\\ell \\in \\mathbb{R}^{D_{\\ell+1}}$.",
             "Sum $D_\\ell D_{\\ell+1} + D_{\\ell+1}$ across all 3 layers."
@@ -1887,7 +1887,7 @@
           title: "Standard: Compute ReLU Joints, Regions & Output Values",
           topic: "Piecewise-Linear Regions",
           marks: 10,
-          prompt: "Consider the 1D shallow network $y(x) = -1 + 2\\,\\text{ReLU}(x + 1) - 4\\,\\text{ReLU}(x - 1) + 3\\,\\text{ReLU}(x - 2)$. 1) Find the 3 joint locations. 2) Find the slope $\\frac{dy}{dx}$ in each of the 4 linear regions. 3) Evaluate $y(-2), y(0), y(1.5), y(3)$.",
+          prompt: "Consider the 1D shallow network $y(x) = -1 + 2\\,\\text{ReLU}(x + 1) - 4\\,\\text{ReLU}(x - 1) + 3\\,\\text{ReLU}(x - 2)$:\n1. Find the 3 joint locations.\n2. Find the slope $\\frac{dy}{dx}$ in each of the 4 linear regions.\n3. Evaluate $y(-2), y(0), y(1.5), y(3)$.",
           hints: [
             "Set each argument $w_{i0} + w_{i1}x = 0$ to find the joints.",
             "Sum $w_i^{(2)} w_{i1}^{(1)}$ over active units in each interval."
@@ -1899,7 +1899,7 @@
           title: "Hard: Prove Linear Collapse & Matrix Forward Pass",
           topic: "Deep Networks",
           marks: 10,
-          prompt: "1) Write the compact matrix forward pass equations for a 2-hidden-layer network ($D_0=3, D_1=5, D_2=4, D_3=2$) with activation $a(\\cdot)$ on the hidden layers. 2) Prove algebraically that if $a(z) = z$ (identity), the entire 3-layer network collapses to a single affine map $\\mathbf{y} = \\mathbf{W}_{\\text{eff}}\\mathbf{x} + \\boldsymbol{\\beta}_{\\text{eff}}$, and give $\\mathbf{W}_{\\text{eff}}$ and $\\boldsymbol{\\beta}_{\\text{eff}}$ explicitly.",
+          prompt: "1. Write the compact matrix forward pass equations for a 2-hidden-layer network ($D_0=3, D_1=5, D_2=4, D_3=2$) with activation $a(\\cdot)$ on the hidden layers.\n2. Prove algebraically that if $a(z) = z$ (identity), the entire 3-layer network collapses to a single affine map $\\mathbf{y} = \\mathbf{W}_{\\text{eff}}\\mathbf{x} + \\boldsymbol{\\beta}_{\\text{eff}}$, and give $\\mathbf{W}_{\\text{eff}}$ and $\\boldsymbol{\\beta}_{\\text{eff}}$ explicitly.",
           hints: [
             "$\\mathbf{h}_1 = a(\\boldsymbol{\\beta}_0 + \\mathbf{W}_0\\mathbf{x})$, $\\mathbf{h}_2 = a(\\boldsymbol{\\beta}_1 + \\mathbf{W}_1\\mathbf{h}_1)$, $\\mathbf{y} = \\boldsymbol{\\beta}_2 + \\mathbf{W}_2\\mathbf{h}_2$.",
             "Substitute $\\mathbf{h}_1$ into $\\mathbf{h}_2$, then $\\mathbf{h}_2$ into $\\mathbf{y}$, and collect terms multiplying $\\mathbf{x}$."
