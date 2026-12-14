@@ -593,7 +593,7 @@
           id: "d9-step-2",
           phase: "Lab & Code",
           title: "Start the 2-Hour Exam Timer & sit Exam_Prep.pdf / exam.pdf blind",
-          detail: "Open the paper from Course Materials (via Bristol OneDrive if online) and solve it on paper with only a non-programmable calculator and draft A4 notes.",
+          detail: "Open the practice or main exam paper and solve it on paper with only a non-programmable calculator and draft A4 notes.",
           time: "2 hrs",
           optional: false,
           action: { label: "Open Exam Timer →", type: "day-tab", tab: "lab", targetId: "lab-visualizer" }

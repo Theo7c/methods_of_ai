@@ -99,56 +99,8 @@
     return Boolean(host && host !== '127.0.0.1' && host !== 'localhost');
   }
 
-  function showBristolMaterialModal() {
-    openConfirmModal(
-      'University of Bristol Material',
-      'Official lecture PDFs, exercises, and past papers are restricted to University of Bristol students via Blackboard (or the site owner\'s Bristol OneDrive link in study_hub/config.js).',
-      'Got It',
-      null
-    );
-  }
-
-  function resolveCourseMaterialResource(path, label) {
-    if (!isStaticDeploy()) return null;
-    var rawPath = String(path || '');
-    if (!/(^|\/)course_materials\//i.test(rawPath)) return null;
-    var cfg = global.STUDY_HUB_CONFIG || {};
-    var relPath = rawPath
-      .replace(/^(\.\.\/)+course_materials\//, '')
-      .replace(/^(\.\/)?course_materials\//, '');
-    var fileUrls = cfg.oneDriveFileUrls || {};
-    var url = fileUrls[relPath] || '';
-    if (!url && cfg.oneDriveViewerBase && cfg.oneDriveBasePath) {
-      var fullPath = String(cfg.oneDriveBasePath).replace(/\/+$/, '') + '/' + relPath.replace(/^\/+/, '');
-      var slashIdx = fullPath.lastIndexOf('/');
-      var parentPath = slashIdx > 0 ? fullPath.slice(0, slashIdx) : cfg.oneDriveBasePath;
-      url = cfg.oneDriveViewerBase + '?id=' + encodeURIComponent(fullPath) + '&parent=' + encodeURIComponent(parentPath);
-    } else if (!url) {
-      url = cfg.oneDriveFolderUrl || '';
-    }
-    return {
-      relPath: relPath,
-      url: url,
-      label: label || relPath
-    };
-  }
-
-  function createCourseMaterialElement(resolved) {
-    if (resolved.url) {
-      var a = document.createElement('a');
-      a.className = 'resource-chip onedrive-chip';
-      a.href = resolved.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = '🔒 ' + resolved.label + ' (Bristol OneDrive ↗)';
-      return a;
-    }
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'resource-chip resource-locked-chip';
-    btn.textContent = '🔒 ' + resolved.label + ' (Bristol Only)';
-    btn.addEventListener('click', showBristolMaterialModal);
-    return btn;
+  function isCourseMaterialPath(path) {
+    return /(^|\/)course_materials\//i.test(String(path || ''));
   }
 
   function applyTheme(theme) {
@@ -394,10 +346,6 @@
     var m = global.StudyStorage.computeMetrics(ALL_DAYS);
     var dayMasteryMap = {};
     m.dayMastery.forEach(function (dm) { dayMasteryMap[dm.day] = dm; });
-    var cfg = global.STUDY_HUB_CONFIG || {};
-    var oneDriveBtnHtml = (isStaticDeploy() && cfg.oneDriveFolderUrl)
-      ? '    <a class="btn btn-sm onedrive-chip" href="' + escapeHtml(cfg.oneDriveFolderUrl) + '" target="_blank" rel="noopener">🔒 Bristol Course PDFs (OneDrive ↗)</a>'
-      : '';
 
     var cd = computeExamCountdown(m.completedDaysCount);
     var examBannerHtml = '';
@@ -448,7 +396,6 @@
       '  <div><h1>SEMT20003 10-Day Zero-to-Exam Roadmap</h1>' +
       '  <p class="page-subtitle">University of Bristol · Methods of Artificial Intelligence · 2h Exam (100 marks)</p></div>' +
       '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      oneDriveBtnHtml +
       '    <button id="ov-go-review" class="btn btn-sm">🔁 Review (' + dueReviewCount + ')</button>' +
       '    <button id="ov-go-mock" class="btn btn-sm">⏱ Mock Exam</button>' +
       '    <button id="ov-go-flashcards" class="btn btn-sm">🃏 Flashcards</button>' +
@@ -658,6 +605,7 @@
 
     var done = global.StudyStorage.isDayComplete(dayObj.day);
     var nbResources = (dayObj.resources || []).filter(function (r) {
+      if (isStaticDeploy() && isCourseMaterialPath(r.path)) return false;
       return r.type === 'ipynb' || /\.ipynb$/i.test(r.path || '');
     });
     var hasLab = Boolean(dayObj.visualizer || (dayObj.codeExamples && dayObj.codeExamples.length) || nbResources.length);
@@ -695,31 +643,18 @@
     var refResources = (dayObj.resources || []).filter(function (r) {
       var isMd = r.type === 'md' || /\.md$/i.test(r.path || '');
       var isNb = r.type === 'ipynb' || /\.ipynb$/i.test(r.path || '');
-      return !isMd && !isNb;
+      if (isMd || isNb) return false;
+      if (isStaticDeploy() && isCourseMaterialPath(r.path)) return false;
+      return true;
     });
     var resHtml = refResources.map(function (r) {
-      var resolvedCourseMat = resolveCourseMaterialResource(r.path, r.label);
-      if (resolvedCourseMat) {
-        if (resolvedCourseMat.url) {
-          return '<a class="resource-chip onedrive-chip" href="' + escapeHtml(resolvedCourseMat.url) + '" target="_blank" rel="noopener">🔒 ' + escapeHtml(resolvedCourseMat.label) + ' (Bristol OneDrive ↗)</a>';
-        }
-        return '<button type="button" class="resource-chip resource-locked-chip">🔒 ' + escapeHtml(resolvedCourseMat.label) + ' (Bristol Only)</button>';
-      }
       return '<a class="resource-chip" href="' + escapeHtml(r.path) + '" target="_blank" rel="noopener">📎 ' + escapeHtml(r.label) + ' ↗</a>';
     }).join('');
-    var cfgStatic = global.STUDY_HUB_CONFIG || {};
-    var unlockTipHtml = (isStaticDeploy() && cfgStatic.oneDriveFolderUrl && resHtml)
-      ? '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:8px;">First time opening Bristol PDFs? <a href="' + escapeHtml(cfgStatic.oneDriveFolderUrl) + '" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Unlock the shared OneDrive folder once ↗</a> (sign in with your @bristol.ac.uk account, then all individual file links open directly).</div>'
-      : '';
     var metaCardTitle = refResources.length ? 'Learning Goals &amp; Reference PDFs' : 'Learning Goals';
     metaCard.innerHTML =
       '<div class="card-header"><h3 class="card-title">' + metaCardTitle + '</h3></div>' +
       (goalsHtml ? '<ul class="goals-list">' + goalsHtml + '</ul>' : '') +
-      (resHtml ? '<div class="resources-bar">' + resHtml + '</div>' : '') +
-      unlockTipHtml;
-    metaCard.querySelectorAll('.resource-locked-chip').forEach(function (btn) {
-      btn.addEventListener('click', showBristolMaterialModal);
-    });
+      (resHtml ? '<div class="resources-bar">' + resHtml + '</div>' : '');
     main.appendChild(metaCard);
 
     // Day-specific Recommended Study Order Right Sidebar
@@ -1010,25 +945,6 @@
         nbSection.innerHTML = '<h2 class="lab-section-heading">📓 Course Lab Notebooks</h2>';
 
         nbResources.forEach(function (nbRes, nbIdx) {
-          if (isStaticDeploy()) {
-            var resolvedNb = resolveCourseMaterialResource(nbRes.path, nbRes.label);
-            var staticCard = document.createElement('div');
-            staticCard.className = 'card';
-            staticCard.id = 'lab-notebook-' + nbIdx;
-            staticCard.innerHTML =
-              '<div class="card-header"><h3 class="card-title">💻 ' + escapeHtml(nbRes.label) + '</h3>' +
-              '<span class="badge badge-purple">Jupyter Notebook</span></div>' +
-              (nbRes.scopeNote ? '<div class="callout callout-info">' + mdInline(nbRes.scopeNote) + '</div>' : '') +
-              '<p style="font-size:0.86rem;color:var(--text-muted);margin:8px 0 12px;">Interactive in-page <code>.ipynb</code> execution runs locally via <code>start_study_hub.py</code>. On GitHub Pages, open the notebook directly on Bristol OneDrive:</p>' +
-              (resolvedNb && resolvedNb.url
-                ? '<a class="btn btn-primary btn-sm" href="' + escapeHtml(resolvedNb.url) + '" target="_blank" rel="noopener">🔒 Open ' + escapeHtml(nbRes.label) + ' on Bristol OneDrive ↗</a>'
-                : '<button type="button" class="btn btn-sm resource-locked-chip">🔒 Bristol Only</button>');
-            var lockBtn = staticCard.querySelector('.resource-locked-chip');
-            if (lockBtn) lockBtn.addEventListener('click', showBristolMaterialModal);
-            nbSection.appendChild(staticCard);
-            return;
-          }
-
           var drawer = document.createElement('details');
           drawer.className = 'card lab-nb-drawer';
           drawer.id = 'lab-notebook-' + nbIdx;
@@ -1520,13 +1436,13 @@
         var body = el('md-reader-body');
         if (!body) return;
         body.innerHTML = mdBlock(mdText);
-        // Intercept relative .md links inside study_notes/ and course_materials/ in static deploy
+        // Intercept relative .md links inside study_notes/ and neutralize local-only course_materials/ links in static deploy
         body.querySelectorAll('a[href]').forEach(function (a) {
           var href = a.getAttribute('href') || '';
-          var resolvedCourseMat = resolveCourseMaterialResource(href, a.textContent || href);
-          if (resolvedCourseMat) {
-            var replacement = createCourseMaterialElement(resolvedCourseMat);
-            if (a.parentNode) a.parentNode.replaceChild(replacement, a);
+          if (isStaticDeploy() && isCourseMaterialPath(href)) {
+            var span = document.createElement('span');
+            span.textContent = a.textContent || href;
+            if (a.parentNode) a.parentNode.replaceChild(span, a);
             return;
           }
           if (/\.md$/i.test(href) && !/^https?:/i.test(href)) {

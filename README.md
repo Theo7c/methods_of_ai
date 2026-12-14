@@ -55,7 +55,7 @@ An interactive, zero-to-exam 10-day revision web application and structured stud
 └── DEPLOY_GITHUB_PAGES.md  # GitHub Pages deployment guide
 ```
 
-> **Note on University Course Materials:** Official University of Bristol lecture slides, exercise sheets, lab notebooks, and past papers (`course_materials/`) are intentionally excluded from this public repository via `.gitignore`. Enrolled students can unlock and open them directly from the **Reference PDFs** / **Course Lab Notebooks** links using their `@bristol.ac.uk` OneDrive account.
+> **Note on University Course Materials:** Official University of Bristol lecture slides, exercise sheets, lab notebooks, and past papers (`course_materials/`) are intentionally excluded from this public repository and the live GitHub Pages deployment via `.gitignore` and `build_deploy.py`.
 
 ---
 

@@ -144,7 +144,7 @@ def main() -> int:
         return 1
     shutil.copytree(study_hub_src, DIST_DIR / "study_hub", ignore=ignore_study_hub)
 
-    # 3. Enable staticDeploy in dist/study_hub/config.js while preserving oneDriveFolderUrl
+    # 3. Enable staticDeploy in dist/study_hub/config.js
     enable_static_deploy(DIST_DIR / "study_hub" / "config.js")
 
     # 4. Copy study_notes/

@@ -1905,7 +1905,7 @@
     examinable: false,
     estimatedHours: "3-4 hrs",
     examWeight: "Full 2-Hour Timed Practice + Non-Examinable LLM Bonus",
-    summary: "Sit a timed 2-hour mock using the official practice & main exam papers on Bristol OneDrive, self-grade with the official solutions PDF, and optionally explore Lecture 9 (LLMs: Tokenization, Self-Attention, SFT & RLHF — formally non-examinable).",
+    summary: "Sit a timed 2-hour mock using the official practice & main exam papers, self-grade with the official solutions PDF, and optionally explore Lecture 9 (LLMs: Tokenization, Self-Attention, SFT & RLHF — formally non-examinable).",
     learningGoals: [
       "Complete a full 2-hour timed exam simulation using Exam_Prep.pdf / exam.pdf with only a non-programmable calculator and your draft A4 sheet.",
       "Identify any recurring weak spots across Part I (1-3 MCQs), Part II (PyTorch debugging), and Part III (Analytic math).",
@@ -1982,12 +1982,12 @@
         title: "2. Mock Exam 1 Walkthrough & Self-Grading Strategy",
         intuition: "Attempt the paper completely on paper BEFORE opening any solution PDF. You can't un-know a solution once you've seen it!",
         content:
-          "Open [Exam_Prep.pdf](../course_materials/00_Exam_Prep/Exam_Prep.pdf) (or [exam.pdf](../course_materials/00_Exam_Prep/exam.pdf)) via your course materials or Bristol OneDrive and start the 2-hour timer in the **Interactive Lab** tab.\n\n" +
+          "Open `Exam_Prep.pdf` (or `exam.pdf`) and start the 2-hour timer in the **Interactive Lab** tab.\n\n" +
           "**How to Approach the Paper:**\n" +
           "- **Part I (MCQs, 25 min):** 4 options (A-D), strictly 1 to 3 correct. Exact match required—re-read negative stems (`NOT` / `FALSE`) twice.\n" +
           "- **Part II (PyTorch, 40 min):** Check tensor shapes, right-aligned broadcasting, `keepdim=True`, linear collapse proofs, and training loop order.\n" +
           "- **Part III (Analytic, 45 min):** Show every intermediate step (`X^T X`, $2\\times 2$ determinant, pooling output size, backprop chain rule) for partial credit.\n" +
-          "- **Self-Grading:** Once your 2-hour timer ends, self-grade using the official solutions PDF on Bristol OneDrive (`Exam_Prep_Solution.pdf` / `exam-solutions.pdf`).",
+          "- **Self-Grading:** Once your 2-hour timer ends, self-grade using the official solutions PDF (`Exam_Prep_Solution.pdf` / `exam-solutions.pdf`).",
         workedExample:
           "Fresh Clone Check (Average Pooling on $4\\times 4$ with $k=2, S=1, p=1$):\n" +
           "$H_{\\text{out}} = \\lfloor (4 + 2(1) - 2)/1 \\rfloor + 1 = 5 \\implies 5\\times 5$ output. Always pad the grid with zeros first before averaging each $2\\times 2$ window!",
@@ -2118,7 +2118,7 @@
           id: "d9-mcq1",
           topic: "Mock 1 Prep Check",
           isNegativeStem: false,
-          prompt: "Before opening the official solutions PDF on Bristol OneDrive, which of these Part I traps should you watch out for?",
+          prompt: "Before opening the official solutions PDF, which of these Part I traps should you watch out for?",
           options: [
             { id: "A", text: "Selecting 0 or 4 options on a Part I MCQ (allowed range is strictly 1 to 3).", why: "True: 1 to 3 answers are always correct." },
             { id: "B", text: "Missing negative stems such as 'is / are NOT correct'.", why: "True: Part I MCQs frequently use negative stems." },
@@ -2219,7 +2219,7 @@
             "Equivalent weight is `l2.weight @ l1.weight` and bias is `l2.weight @ l1.bias + l2.bias`."
           ],
           solution:
-            "Algebraically: $\\mathbf{W}_2(\\mathbf{W}_1\\mathbf{x} + \\mathbf{b}_1) + \\mathbf{b}_2 = (\\mathbf{W}_2\\mathbf{W}_1)\\mathbf{x} + (\\mathbf{W}_2\\mathbf{b}_1 + \\mathbf{b}_2)$, which is a single affine map $\\mathbf{W}_{\\text{eq}}\\mathbf{x} + \\mathbf{b}_{\\text{eq}}$. After attempting `Exam_Prep.pdf` / `exam.pdf`, self-grade Part II using the official solutions PDF on Bristol OneDrive.",
+            "Algebraically: $\\mathbf{W}_2(\\mathbf{W}_1\\mathbf{x} + \\mathbf{b}_1) + \\mathbf{b}_2 = (\\mathbf{W}_2\\mathbf{W}_1)\\mathbf{x} + (\\mathbf{W}_2\\mathbf{b}_1 + \\mathbf{b}_2)$, which is a single affine map $\\mathbf{W}_{\\text{eq}}\\mathbf{x} + \\mathbf{b}_{\\text{eq}}$. After attempting `Exam_Prep.pdf` / `exam.pdf`, self-grade Part II using the official solutions PDF.",
           solutionCode:
             "import torch\n" +
             "import torch.nn as nn\n" +
@@ -2279,7 +2279,7 @@
           solution:
             "1. Padded $4\\times 4$ grid gives $3\\times 3$ output: row 1 `[1.0, 1.0, 0.0]`, row 2 `[1.5, 3.0, 1.5]`, row 3 `[0.5, 2.0, 1.5]`.\n" +
             "2. $\\mathbf{X} = \\begin{pmatrix}-1&1\\\\0&0\\\\1&1\\end{pmatrix}$, $\\mathbf{X}^T\\mathbf{X} = \\begin{pmatrix}2&0\\\\0&2\\end{pmatrix}$, $\\mathbf{X}^T\\mathbf{y} = \\begin{pmatrix}2\\\\4\\end{pmatrix} \\implies w_1^* = 1, w_2^* = 2$ ($\\hat{y} = x + 2x^2$).\n" +
-            "*(When sitting `Exam_Prep.pdf` or `exam.pdf`, self-grade using the official solutions PDF on Bristol OneDrive.)*"
+            "*(When sitting `Exam_Prep.pdf` or `exam.pdf`, self-grade using the official solutions PDF.)*"
         },
         {
           id: "d9-ana2",
@@ -2310,7 +2310,7 @@
     examWeight: "Full 2-Hour Timed Practice + Final A4 Sheet",
     summary: "Sit a second timed 2-hour mock using the 2025/26 Reassessment paper (retake.pdf), drill weak spots in the Progress Dashboard, and hand-write your double-sided A4 cheat sheet.",
     learningGoals: [
-      "Complete a second timed 2-hour mock (`retake.pdf` on Bristol OneDrive) using only your handwritten A4 sheet and non-programmable calculator, then self-grade using the official solutions PDF.",
+      "Complete a second timed 2-hour mock (`retake.pdf`) using only your handwritten A4 sheet and non-programmable calculator, then self-grade using the official solutions PDF.",
       "Verify every core exam formula plus high-yield shapes, derivatives, and PyTorch checks is on your A4 sheet.",
       "Clear all Weak-Spot Radar items in Progress & History above 75% accuracy."
     ],
@@ -2336,12 +2336,12 @@
         title: "1. Mock Exam 2: Timed Simulation & Self-Grading",
         intuition: "A second timed 2-hour mock builds pacing discipline across all three parts of the syllabus—and reveals any remaining gaps before exam day.",
         content:
-          "Open [retake.pdf](../course_materials/00_Exam_Prep/retake.pdf) via your course materials or Bristol OneDrive and run the 2-hour timer in **Interactive Lab**.\n\n" +
+          "Open `retake.pdf` and run the 2-hour timer in **Interactive Lab**.\n\n" +
           "**Timed Simulation Checklist:**\n" +
           "- **25 min — Part I (MCQs):** 4 options (A-D), 1 to 3 correct, exact match. Flag negative stems (`NOT` / `FALSE`) immediately.\n" +
           "- **40 min — Part II (PyTorch):** Trace tensor shapes, right-aligned broadcasting, linear collapse, and training loop order (`zero_grad` $\\to$ `forward` $\\to$ `loss` $\\to$ `backward` $\\to$ `step`).\n" +
           "- **45 min — Part III (Analytic):** Write out matrix dimensions, determinants, pooling output formulas, and chain-rule steps clearly for partial credit.\n" +
-          "- **Self-Grading:** After finishing all 120 minutes, self-grade using the official solutions PDF (`retake-solutions.pdf`) on Bristol OneDrive.",
+          "- **Self-Grading:** After finishing all 120 minutes, self-grade using the official solutions PDF (`retake-solutions.pdf`).",
         workedExample:
           "Fresh Parameter-Count Check: A 3-5-2 MLP has `nn.Linear(3, 5)` ($5(3+1)=20$ params) + `nn.Linear(5, 2)` ($2(5+1)=12$ params) $= 32$ trainable parameters.",
         examTip: "Always compute pooling output sizes with $\\lfloor (H_{\\text{in}} + 2p - k)/S \\rfloor + 1$ rather than guessing in your head!",
@@ -2592,7 +2592,7 @@
             "For 1D input with $H=5$ ReLU hidden units, max linear regions $= H + 1$."
           ],
           solution:
-            "1. `A + B` broadcasts to `(4, 2, 3)`.\n2. `net`: hidden `(N, 5)`, output `(N, 1)`, params $= 5(1+1) + 1(5+1) = 16$, max linear regions $= 5 + 1 = 6$. After attempting `retake.pdf`, self-grade using `retake-solutions.pdf` on Bristol OneDrive.",
+            "1. `A + B` broadcasts to `(4, 2, 3)`.\n2. `net`: hidden `(N, 5)`, output `(N, 1)`, params $= 5(1+1) + 1(5+1) = 16$, max linear regions $= 5 + 1 = 6$. After attempting `retake.pdf`, self-grade using `retake-solutions.pdf`.",
           solutionCode:
             "import torch\n" +
             "import torch.nn as nn\n" +
@@ -2649,7 +2649,7 @@
             "1. $z = 0 \\implies h = 0.5$, $\\hat{y} = 2(0.5) + 0 = 1.0$, $\\mathcal{L} = \\frac{1}{2}(1.0 - 2)^2 = 0.5$.\n" +
             "2. $\\frac{\\partial\\mathcal{L}}{\\partial\\hat{y}} = -1.0 \\implies \\nabla_v\\mathcal{L} = -0.5, \\nabla_{b_2}\\mathcal{L} = -1.0$. Upstream into $h$: $-1.0 \\cdot v = -2.0$; times $\\sigma'(0)=0.25$ gives $\\delta_z = -0.5$, so $\\nabla_{w_1}\\mathcal{L} = -1.0, \\nabla_{b_1}\\mathcal{L} = -0.5$.\n" +
             "Updated with $\\eta=0.5$: $w_1' = 0.5, b_1' = 0.25, v' = 2.25, b_2' = 0.5$.\n" +
-            "*(When sitting `retake.pdf`, self-grade using `retake-solutions.pdf` on Bristol OneDrive.)*"
+            "*(When sitting `retake.pdf`, self-grade using `retake-solutions.pdf`.)*"
         },
         {
           id: "d10-ana2",
